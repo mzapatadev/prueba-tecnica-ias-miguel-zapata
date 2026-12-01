@@ -177,6 +177,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 ### D-22 Estrategia de pruebas
 - **Tema:** pruebas
 - **Decisión:** back: unitarias del dominio (calculadora, cupo, enmascarado) + pruebas de contrato HTTP con supertest sobre SQLite real en memoria (más fiel que mocks para transacciones y restricciones), con reloj fijo y las solicitudes de ejemplo de 4.1, casos borde, concurrencia y errores. Front: Vitest + Testing Library con puerto falso (flujos, reintentos con la misma clave, sesión con temporizadores falsos), adaptador HTTP con `fetch` simulado (sin cuerpo, red, tiempo de espera) y **axe-core** sobre cada estado de la pantalla. Cada prueba cita su regla (RN-xx).
+- **Cobertura:** 100 % de sentencias, ramas, funciones y líneas en back y front, exigida con umbrales (`coverageThreshold` en Jest y `thresholds` en Vitest) para que no se degrade. Para llegar ahí no se usaron comentarios de exclusión: se eliminaron ramas inalcanzables (por ejemplo, la suma de cupo siempre devuelve una fila por `COALESCE`) y se probaron los caminos reales que faltaban (401 en la primera carga, error que no es de la API, sesión recuperada tras un 401). Solo se excluye `Customer.ts`, que declara tipos y no tiene código ejecutable.
 - **Qué NO probé y por qué:** navegadores reales (Chrome/Edge/Firefox) ni lector de pantalla real (sin tiempo; axe en jsdom no mide contraste, no se midió); pruebas E2E con servidor y navegador; carga con varias instancias; la liquidación ACH (fuera de alcance).
 - **Dónde se ve:** `backend/tests/`, `frontend/tests/`, `docs/02-reglas-de-negocio.md` (regla → prueba).
 
@@ -189,11 +190,20 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Tema:** proceso
 - **Decisión:** Conventional Commits en inglés, commits pequeños por hito; ESLint 9 + typescript-eslint (tipado estricto, sin `any`, retornos explícitos) + sonarjs (complejidad cognitiva ≤ 15, sin ternarios anidados) + Prettier; alias de rutas como en el proyecto de referencia.
 
+### D-25 Interfaz con identidad bancaria y cuentas como tarjetas seleccionables
+- **Tema:** diseño (UX)
+- **Contexto:** la pantalla debe ser clara para transferir dinero (confianza, jerarquía del cupo, confirmación del destino), accesible (WCAG 2.2 AA) y responsive, sin diseño de alta fidelidad propio (el enunciado no lo exige).
+- **Alternativas consideradas:** (a) `select` nativo para la cuenta destino (accesible pero oculta datos que la persona necesita verificar); (b) tarjetas de cuenta construidas con `div` y `role="radio"` (más control visual, pero hay que reimplementar teclado y foco); (c) **radios nativos con apariencia de tarjeta** dentro de un `fieldset` con `legend`.
+- **Decisión:** (c), más una tarjeta de cupo destacada con barra de progreso (`role="progressbar"` con nombre y valor), un recibo con confirmación visual y una paleta propia de Banco Cordillera (azul marino + verde azulado) con contrastes calculados (texto ≥ 16:1 y ≥ 7:1, acento 5,4:1, error 6:1, bordes de controles 4,8:1 frente al mínimo de 3:1 del criterio 1.4.11; calculados con la fórmula de luminancia relativa de WCAG, no medidos con herramienta). Sin fuentes externas (privacidad y rendimiento) y respetando `prefers-reduced-motion`.
+- **Por qué:** los radios nativos dan navegación con flechas, foco y anuncio del lector de pantalla gratis; la tarjeta muestra alias, banco, tipo, número enmascarado y titular, que es lo que la persona debe confirmar antes de mover dinero (el incidente muestra el costo de un error).
+- **Consecuencias y trade-offs:** `:has()` para resaltar la tarjeta seleccionada (soportado en Chrome, Edge y Firefox actuales); con muchas cuentas inscritas haría falta buscador o paginación.
+- **Dónde se ve:** `AccountPicker.tsx`, `OverviewPanel.tsx`, `ReceiptPanel.tsx`, `Layout.tsx`, `styles.css`.
+
 ## Verificación contra el criterio de completitud (sección 10)
 | Criterio | Estado | Evidencia |
 |---|---|---|
-| Parte 1: endpoints según reglas y pruebas con un comando | Cumple | `npm test` (raíz) → 67 pruebas del back en verde; ejemplos de 4.1 en `backend/tests/api/transfers.test.ts`; prueba manual contra el servidor real (GET, POST, repetición idempotente, 401) |
-| Parte 2: pantalla contra la API, validación coherente, pruebas | Cumple | 55 pruebas del front en verde; mismas reglas en `CreateTransferDto` y `TransferForm` (D-19); axe-core sin violaciones |
+| Parte 1: endpoints según reglas y pruebas con un comando | Cumple | `npm test` (raíz) → 72 pruebas del back en verde, cobertura 100 %; ejemplos de 4.1 en `backend/tests/api/transfers.test.ts`; prueba manual contra el servidor real (GET, POST, repetición idempotente, 401) |
+| Parte 2: pantalla contra la API, validación coherente, pruebas | Cumple | 64 pruebas del front en verde, cobertura 100 %; mismas reglas en `CreateTransferDto` y `TransferForm` (D-19); axe-core sin violaciones |
 | Parte 3: causa raíz en la capa correcta con evidencia; guía de extensión | Cumple | `INCIDENTE.md` (H1–H7; causa raíz en cliente/contrato, disparador en servicio/datos); `GUIA-EXTENSION.md` |
 | DECISIONES.md con alternativas y las tres horas | Cumple | este archivo |
 | Verificación no funcional | Cumple | `npm run perf` (rendimiento) y axe-core (accesibilidad) |
