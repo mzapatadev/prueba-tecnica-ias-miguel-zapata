@@ -28,7 +28,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Alternativas consideradas:** (a) TypeScript + Express 5 + React 18/Vite + PrimeReact (el stack que ya domino); (b) NestJS + Next.js (más estructura, más tiempo de configuración y más magia que explicar); (c) Fastify + Svelte (mejor rendimiento bruto, menor dominio).
 - **Decisión:** (a). Monorepo con `backend/`, `frontend/` y scripts en la raíz.
 - **Por qué:** el rendimiento pedido (p95 ≤ 300 ms) lo cumple con holgura (ver D-21); el costo de cambiar de stack era mayor que cualquier ganancia. PrimeReact se fijó en la versión 10 porque la 11 exige React 19.
-- **Consecuencias y trade-offs:** dos `node_modules`; un solo repositorio facilita la revisión. Express 5 propaga errores síncronos y asíncronos al manejador central sin envoltorios.
+- **Consecuencias y trade-offs:** dos `node_modules`; un solo repositorio facilita la revisión. Se fijó `@testing-library/jest-dom` en la versión 6 porque la 8 exige Vitest 5 y rompía `npm ci`; se retiraron dependencias sin uso (`class-transformer`, `loglevel`). Express 5 propaga errores síncronos y asíncronos al manejador central sin envoltorios.
 - **Dónde se ve:** `backend/package.json`, `frontend/package.json`.
 
 ### D-02 Arquitectura limpia con puertos
@@ -73,7 +73,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Alternativas consideradas:** (a) tabla `idempotency(customer_id, key, fingerprint, receipt)` con `PRIMARY KEY (customer_id, key)`; (b) columna única en `transfers` (no guarda la respuesta original ni distingue cuerpos); (c) caché en memoria (se pierde al reiniciar y no sirve con varias instancias).
 - **Decisión:** (a). La huella es SHA-256 del cuerpo **normalizado** (cuenta, monto, descripción recortada). Se evalúa **antes** de cuenta y cupo para que una repetición nunca falle por su propio efecto (p. ej. consumir el cupo y luego dar `CUPO_EXCEDIDO`).
 - **Por qué:** la restricción única de base de datos sigue protegiendo aunque dos instancias compitan; la respuesta se guarda en la misma transacción que la transferencia.
-- **Consecuencias y trade-offs:** la tabla crece con cada transferencia (política de retención: R-04). Los errores no se guardan (S-06).
+- **Consecuencias y trade-offs:** la tabla crece con cada transferencia (política de retención: R-04). Los errores no se guardan (S-06). No es una entidad de negocio nueva (el enunciado pide solo `CuentaInscrita` y `Transferencia`): es un registro técnico del contrato `Idempotency-Key`. La alternativa de guardar la clave, la huella y el cupo resultante como columnas de `transfers` con `UNIQUE (customer_id, idempotency_key)` también es válida; preferí la tabla aparte para no mezclar datos del protocolo HTTP con la transferencia y poder purgarla por antigüedad sin tocar el histórico contable.
 - **Dónde se ve:** `CreateTransfer.resolveReplay`, `helper/fingerprint.ts`.
 
 ### D-07 Orden de las validaciones
@@ -125,7 +125,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 
 ### D-14 Cabeceras y superficie HTTP
 - **Tema:** seguridad
-- **Decisión:** `helmet`; CORS con lista de orígenes (`CORS_ORIGIN`, por defecto el front local) y solo `GET`/`POST`; límite de cuerpo de 4 kB (un cuerpo roto o grande responde 400 `DATOS_INVALIDOS`); `Cache-Control: no-store` en todas las respuestas; `X-Request-Id` para correlación; documentación OpenAPI en `/docs`. Sin endpoints extra.
+- **Decisión:** `helmet`; CORS con lista de orígenes (`CORS_ORIGIN`, por defecto el front local) y solo `GET`/`POST`; límite de cuerpo de 4 kB (un cuerpo roto o grande responde 400 `DATOS_INVALIDOS`); `Cache-Control: no-store` en todas las respuestas; `X-Request-Id` para correlación; documentación OpenAPI en `/docs`. Sin endpoints de negocio extra: `/docs` es solo documentación del contrato y se puede retirar del montaje en producción sin afectar nada.
 - **Dónde se ve:** `config/Server.ts`.
 
 ### D-15 Frontend: composición manual en lugar de tsyringe
@@ -178,7 +178,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Tema:** pruebas
 - **Decisión:** back: unitarias del dominio (calculadora, cupo, enmascarado) + pruebas de contrato HTTP con supertest sobre SQLite real en memoria (más fiel que mocks para transacciones y restricciones), con reloj fijo y las solicitudes de ejemplo de 4.1, casos borde, concurrencia y errores. Front: Vitest + Testing Library con puerto falso (flujos, reintentos con la misma clave, sesión con temporizadores falsos), adaptador HTTP con `fetch` simulado (sin cuerpo, red, tiempo de espera) y **axe-core** sobre cada estado de la pantalla. Cada prueba cita su regla (RN-xx).
 - **Qué NO probé y por qué:** navegadores reales (Chrome/Edge/Firefox) ni lector de pantalla real (sin tiempo; axe en jsdom no mide contraste, no se midió); pruebas E2E con servidor y navegador; carga con varias instancias; la liquidación ACH (fuera de alcance).
-- **Dónde se ve:** `backend/tests/`, `frontend/tests/`, `docs/06-pruebas.md`.
+- **Dónde se ve:** `backend/tests/`, `frontend/tests/`, `docs/02-reglas-de-negocio.md` (regla → prueba).
 
 ### D-23 Montos como enteros
 - **Tema:** datos
@@ -188,6 +188,16 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 ### D-24 Control de versiones y calidad automática
 - **Tema:** proceso
 - **Decisión:** Conventional Commits en inglés, commits pequeños por hito; ESLint 9 + typescript-eslint (tipado estricto, sin `any`, retornos explícitos) + sonarjs (complejidad cognitiva ≤ 15, sin ternarios anidados) + Prettier; alias de rutas como en el proyecto de referencia.
+
+## Verificación contra el criterio de completitud (sección 10)
+| Criterio | Estado | Evidencia |
+|---|---|---|
+| Parte 1: endpoints según reglas y pruebas con un comando | Cumple | `npm test` (raíz) → 67 pruebas del back en verde; ejemplos de 4.1 en `backend/tests/api/transfers.test.ts`; prueba manual contra el servidor real (GET, POST, repetición idempotente, 401) |
+| Parte 2: pantalla contra la API, validación coherente, pruebas | Cumple | 55 pruebas del front en verde; mismas reglas en `CreateTransferDto` y `TransferForm` (D-19); axe-core sin violaciones |
+| Parte 3: causa raíz en la capa correcta con evidencia; guía de extensión | Cumple | `INCIDENTE.md` (H1–H7; causa raíz en cliente/contrato, disparador en servicio/datos); `GUIA-EXTENSION.md` |
+| DECISIONES.md con alternativas y las tres horas | Cumple | este archivo |
+| Verificación no funcional | Cumple | `npm run perf` (rendimiento) y axe-core (accesibilidad) |
+| Archivos obligatorios | Cumple | `README.md`, `DECISIONES.md`, `INCIDENTE.md`, `RIESGOS.md`, `GUIA-EXTENSION.md` en la raíz |
 
 ## Lo que dejé fuera y por qué
 - **Liquidación por ACH y transición de estados** (explícito en 5.1): no se construye.
