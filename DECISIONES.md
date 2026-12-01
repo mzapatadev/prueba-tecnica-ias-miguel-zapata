@@ -154,7 +154,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Tema:** accesibilidad
 - **Contexto:** el formulario toma en promedio 1:50, pero 6:40 con lector de pantalla; la sesión vence a los 5 min. Es una trampa de "tiempo ajustable" (WCAG 2.2.1, nivel A).
 - **Alternativas:** (a) aviso al minuto 4 con botón "Seguir en sesión" que renueva la sesión consultando `GET /v1/cuentas-inscritas`, y al vencer, mensaje con "Reiniciar sesión" **conservando los datos del formulario**; (b) subir el vencimiento del servidor (no se puede: es un requisito); (c) desactivar el vencimiento (viola el requisito).
-- **Decisión:** (a), sin endpoints nuevos (`role="alert"`, que un lector anuncia sin mover el foco).
+- **Decisión:** (a), sin endpoints nuevos. El aviso es un **diálogo modal** (`<dialog>` nativo abierto con `showModal()` y `role="alertdialog"`, patrón WAI-ARIA APG): el fondo queda inerte, el foco va a la acción y queda atrapado en el diálogo, y Esc ejecuta la acción en lugar de dejar la sesión sin decidir. Descarté un aviso en línea con `role="alert"` (no obliga a responder y el foco puede quedar en el formulario) y el `Dialog` de PrimeReact (reimplementa en JavaScript lo que el navegador ya da con `showModal()`).
 - **Dónde se ve:** `useSessionWarning.ts`, `SessionNotice.tsx`; pruebas de sesión.
 
 ### D-19 Formulario: Formik + Yup con las reglas del servidor
