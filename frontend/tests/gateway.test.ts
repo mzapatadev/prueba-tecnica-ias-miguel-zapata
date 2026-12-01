@@ -21,6 +21,28 @@ afterEach(() => {
 });
 
 describe("HttpTransferGateway", () => {
+  it("should send the trimmed description when present", async () => {
+    const fetchMock = mockFetch(
+      Response.json(
+        { id: "tr_1", estado: "PENDIENTE", monto: 5000, diaContable: "d", cupoDisponible: 1 },
+        { status: 201 },
+      ),
+    );
+
+    await gateway.createTransfer("tok", "key-1", {
+      registeredAccountId: "ci_01",
+      amount: 5000,
+      description: " Arriendo ",
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({
+      cuentaInscritaId: "ci_01",
+      monto: 5000,
+      descripcion: "Arriendo",
+    });
+  });
+
   it("should map the API contract to the internal model and send the bearer token", async () => {
     const fetchMock = mockFetch(
       Response.json({
@@ -63,7 +85,12 @@ describe("HttpTransferGateway", () => {
   });
 
   it("should expose code, fields and available quota of a contract error", async () => {
-    mockFetch(Response.json({ codigo: "CUPO_EXCEDIDO", mensaje: "Cupo", cupoDisponible: 3_500_000 }, { status: 422 }));
+    mockFetch(
+      Response.json(
+        { codigo: "CUPO_EXCEDIDO", mensaje: "Cupo", cupoDisponible: 3_500_000, campos: { monto: "x", raro: 1 } },
+        { status: 422 },
+      ),
+    );
 
     const failure = await gateway.getAccounts("tok").then(
       () => null,
@@ -76,6 +103,7 @@ describe("HttpTransferGateway", () => {
       availableQuota: 3_500_000,
       isAmbiguous: false,
     });
+    expect(failure?.fields).toEqual({ monto: "x" });
   });
 
   it("should not break on a gateway 504 without a body (the version 1 bug)", async () => {

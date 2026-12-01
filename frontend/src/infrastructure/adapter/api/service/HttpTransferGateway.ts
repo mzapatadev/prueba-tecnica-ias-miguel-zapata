@@ -108,21 +108,22 @@ export class HttpTransferGateway implements TransferGateway {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
-      return await fetch(`${this.baseUrl}${path}`, {
+      const response = await fetch(`${this.baseUrl}${path}`, {
         ...init,
         headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` },
         signal: controller.signal,
         credentials: "omit",
       });
+      clearTimeout(timer);
+      return response;
     } catch (error) {
+      clearTimeout(timer);
       const timedOut = controller.signal.aborted;
       throw new ApiFailure(
         timedOut ? TIMEOUT_MESSAGE : NETWORK_ERROR_MESSAGE,
         { kind: timedOut ? "timeout" : "network" },
         { cause: error },
       );
-    } finally {
-      clearTimeout(timer);
     }
   }
 }
