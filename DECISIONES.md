@@ -1,5 +1,5 @@
 # Registro de decisiones — DS-FS-20261120-nde8
-Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:12 · Fin: 21:20
+Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:12 · Fin: 21:27
 
 > Plazo: 120 minutos (enunciado, sección 1), es decir hasta las 21:58. El prompt interno hablaba de 2 h 15 min; manda el enunciado.
 
@@ -212,7 +212,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 | Criterio | Estado | Evidencia |
 |---|---|---|
 | Parte 1: endpoints según reglas y pruebas con un comando | Cumple | `npm test` (raíz) → 72 pruebas del back en verde, cobertura 100 %; ejemplos de 4.1 en `backend/tests/api/transfers.test.ts`; prueba manual contra el servidor real (GET, POST, repetición idempotente, 401) |
-| Parte 2: pantalla contra la API, validación coherente, pruebas | Cumple | 64 pruebas del front en verde, cobertura 100 %; mismas reglas en `CreateTransferDto` y `TransferForm` (D-19); axe-core sin violaciones |
+| Parte 2: pantalla contra la API, validación coherente, pruebas | Cumple | 65 pruebas del front en verde, cobertura 100 %; mismas reglas en `CreateTransferDto` y `TransferForm` (D-19); axe-core sin violaciones |
 | Parte 3: causa raíz en la capa correcta con evidencia; guía de extensión | Cumple | `INCIDENTE.md` (H1–H7; causa raíz en cliente/contrato, disparador en servicio/datos); `GUIA-EXTENSION.md` |
 | DECISIONES.md con alternativas y las tres horas | Cumple | este archivo |
 | Verificación no funcional | Cumple | `npm run perf` (rendimiento) y axe-core (accesibilidad) |
