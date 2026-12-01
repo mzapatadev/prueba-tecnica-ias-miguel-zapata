@@ -12,9 +12,10 @@ import { TransferForm } from "./TransferForm";
 interface Props {
   gateway: TransferGateway;
   token: string;
+  onLogout: () => void;
 }
 
-export function TransferPage({ gateway, token }: Readonly<Props>): JSX.Element {
+export function TransferPage({ gateway, token, onLogout }: Readonly<Props>): JSX.Element {
   const screen = useTransferScreen(gateway, token);
   const { overview, submission } = screen;
   const warn = useSessionWarning(screen.lastActivityAt, overview.status === "ready");
@@ -25,8 +26,18 @@ export function TransferPage({ gateway, token }: Readonly<Props>): JSX.Element {
   return (
     <>
       <div className="page-heading">
-        <h1>Transferir a cuenta inscrita</h1>
-        <p className="lead">A cuentas de otros bancos. Se liquidan por ACH en el día contable indicado.</p>
+        <div>
+          <h1>Transferir a cuenta inscrita</h1>
+          <p className="lead">A cuentas de otros bancos. Se liquidan por ACH en el día contable indicado.</p>
+        </div>
+        {/* Cierre solo en el cliente: descarta el token de memoria (no hay endpoint de cierre en el contrato). */}
+        <Button
+          type="button"
+          label="Cerrar sesión"
+          icon="pi pi-sign-out"
+          className="btn-secondary"
+          onClick={onLogout}
+        />
       </div>
       {overview.status === "expired" && <SessionNotice kind="expired" onAction={() => void screen.refresh()} />}
       {warn && overview.status === "ready" && <SessionNotice kind="warning" onAction={() => void screen.refresh()} />}

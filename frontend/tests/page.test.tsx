@@ -469,3 +469,16 @@ describe("Session dialog - keyboard", () => {
     expect(gateway.getAccounts).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("Transfer screen - logout", () => {
+  it("should discard the token and return to the login panel when the user logs out", async () => {
+    const gateway = fakeGateway();
+    const user = await login(gateway);
+
+    await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
+    expect(screen.getByLabelText(/token de acceso/i)).toHaveValue("");
+    expect(screen.queryByRole("heading", { name: "Tu cupo de hoy" })).not.toBeInTheDocument();
+    expect(gateway.getAccounts).toHaveBeenCalledTimes(1);
+  });
+});

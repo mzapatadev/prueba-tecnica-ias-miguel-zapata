@@ -9,7 +9,11 @@ export function App({ gateway }: Readonly<{ gateway: TransferGateway }>): JSX.El
   const [token, setToken] = useState<string | null>(null);
   return (
     <Layout>
-      {token === null ? <LoginPanel onLogin={setToken} /> : <TransferPage gateway={gateway} token={token} />}
+      {token === null ? (
+        <LoginPanel onLogin={setToken} />
+      ) : (
+        <TransferPage gateway={gateway} token={token} onLogout={() => setToken(null)} />
+      )}
     </Layout>
   );
 }
