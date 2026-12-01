@@ -1,5 +1,5 @@
 # Registro de decisiones — DS-FS-20261120-nde8
-Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:12 · Fin: 21:41
+Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:12 · Fin: 21:45
 
 > Plazo: 120 minutos (enunciado, sección 1), es decir, hasta las 21:58.
 
@@ -20,7 +20,7 @@ Usé un asistente de IA como apoyo para escribir código y borradores, como perm
 |---|---|---|---|
 | S-01 | El cupo y el día contable de una solicitud son los del **instante de la solicitud** (reloj inyectado), no los de la fecha calendario UTC. | El glosario define el cupo "por día contable" y el día contable depende del corte de las 20:00 de Colombia. | Si el cupo fuera por fecha calendario, `sumActiveAmountForDay` filtraría por fecha de `created_at`; las pruebas de tr_9002 y tr_9003 lo detectarían. |
 | S-02 | La sesión vence cuando la inactividad es **estrictamente mayor** a 5 min; en exactamente 5:00 sigue viva. | "Vence tras 5 minutos" es ambiguo en el límite; las solicitudes de ejemplo de 4.1 están separadas justo 5 min y deben poder ejecutarse en secuencia sin 401. | Cambiar `>` por `>=` en `AuthenticateRequest`; una prueba fija el límite. |
-| S-03 | Tras un 401 por inactividad la sesión se descarta y la **siguiente** petición con el mismo token abre una sesión nueva. | La autenticación es simulada con tokens fijos y el enunciado prohíbe más endpoints (no hay login). Es la forma mínima de poder "reiniciar sesión" sin añadir superficie. | Con un proveedor real, el 401 exigiría un nuevo inicio de sesión y `SessionStore` pasaría a validar un token emitido. |
+| S-03 | Tras un 401 por inactividad la sesión se descarta y la **siguiente** petición con el mismo token abre una sesión nueva. Por eso, recién ingresado, el front reintenta una sola vez la primera carga si recibe 401 (puede venir de una sesión vieja del mismo token); si vuelve a dar 401, regresa al ingreso con «No pudimos validar tu token». Lo encontré probando la pantalla: sin esto, ingresar tras una sesión vencida mostraba «Tu sesión venció» al entrar. | La autenticación es simulada con tokens fijos y el enunciado prohíbe más endpoints (no hay login). Es la forma mínima de poder "reiniciar sesión" sin añadir superficie. | Con un proveedor real, el 401 exigiría un nuevo inicio de sesión y `SessionStore` pasaría a validar un token emitido. |
 | S-04 | `descripcion` admite como máximo **100 caracteres**, sin caracteres de control; vacía equivale a no enviarla. | El enunciado no fija largo. Aparece en el extracto ACH del titular: un tope corto y sin saltos de línea evita inyección de formato. | Cambiar `MAX_DESCRIPTION_LENGTH` (back y front). |
 | S-05 | Un campo desconocido en el cuerpo (por ejemplo `cliente`) se **ignora**, no se rechaza. | "El cliente sale del token, nunca del cuerpo": ignorarlo cumple la regla sin romper clientes tolerantes. Se descarta antes de calcular la huella de idempotencia. | Con `forbidNonWhitelisted` se respondería 400. |
 | S-06 | Las respuestas de error (400/404/422) **no** se guardan en la tabla de idempotencia; solo la 201. | Un error no crea transferencia, así que reevaluarlo en un reintento es seguro y permite corregir el caso (p. ej. cupo liberado). El contrato solo exige repetir la respuesta original de una transferencia creada. | Guardarlas obligaría a decidir por cuánto tiempo una clave "quemada" por un error sigue bloqueada. |
@@ -255,7 +255,7 @@ Usé un asistente de IA como apoyo para escribir código y borradores, como perm
 | Criterio | Estado | Evidencia |
 |---|---|---|
 | Parte 1: endpoints según reglas y pruebas con un comando | Cumple | `npm test` (raíz) → 72 pruebas del back en verde, cobertura 100 %; ejemplos de 4.1 en `backend/tests/api/transfers.test.ts`; prueba manual contra el servidor real (GET, POST, repetición idempotente, 401) |
-| Parte 2: pantalla contra la API, validación coherente, pruebas | Cumple | 66 pruebas del front en verde, cobertura 100 %; mismas reglas en `CreateTransferDto` y `TransferForm` (D-19); axe-core sin violaciones |
+| Parte 2: pantalla contra la API, validación coherente, pruebas | Cumple | 69 pruebas del front en verde, cobertura 100 %; mismas reglas en `CreateTransferDto` y `TransferForm` (D-19); axe-core sin violaciones |
 | Parte 3: causa raíz en la capa correcta con evidencia; guía de extensión | Cumple | `INCIDENTE.md` (H1–H7; causa raíz en cliente/contrato, disparador en servicio/datos); `GUIA-EXTENSION.md` |
 | DECISIONES.md con alternativas y las tres horas | Cumple | este archivo |
 | Verificación no funcional | Cumple | `npm run perf` (rendimiento) y axe-core (accesibilidad) |
