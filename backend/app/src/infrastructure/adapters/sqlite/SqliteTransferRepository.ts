@@ -92,7 +92,9 @@ function buildTransaction(connection: Connection): TransferTransaction {
       return selectActiveAccounts.all(customerId).map(toAccount);
     },
     sumActiveAmountForDay(customerId: string, accountingDay: string): number {
-      return sumActive.get(customerId, accountingDay)?.total ?? 0;
+      // COALESCE garantiza exactamente una fila, también cuando el cliente no tiene transferencias ese día.
+      const [row] = sumActive.all(customerId, accountingDay);
+      return row.total;
     },
     insertTransfer(transfer: NewTransfer): Transfer {
       const result = insertTransfer.run(
