@@ -1,0 +1,23 @@
+{
+  "preset": "ts-jest",
+  "testEnvironment": "node",
+  "testTimeout": 15000,
+  "coverageProvider": "v8",
+  "collectCoverage": true,
+  "coverageReporters": ["text-summary", "lcov"],
+  "setupFilesAfterEnv": ["<rootDir>/jest.setup.ts"],
+  "collectCoverageFrom": ["app/src/domain/**/*.ts", "app/src/infrastructure/**/*.ts", "app/src/helper/**/*.ts"],
+  "coveragePathIgnorePatterns": ["/node_modules/", "app/src/domain/gateway/"],
+  "coverageDirectory": "<rootDir>/coverage",
+  "roots": ["<rootDir>/app/src", "<rootDir>/tests"],
+  "testMatch": ["<rootDir>/tests/**/*.test.ts"],
+  "moduleNameMapper": {
+    "^@config/(.*)$": "<rootDir>/app/src/config/$1",
+    "^@gateway/(.*)$": "<rootDir>/app/src/domain/gateway/$1",
+    "^@model/(.*)$": "<rootDir>/app/src/domain/model/$1",
+    "^@use-case/(.*)$": "<rootDir>/app/src/domain/usecase/$1",
+    "^@adapter/(.*)$": "<rootDir>/app/src/infrastructure/adapters/$1",
+    "^@entry-point/(.*)$": "<rootDir>/app/src/infrastructure/entry-points/$1",
+    "^@helper/(.*)$": "<rootDir>/app/src/helper/$1"
+  }
+}
