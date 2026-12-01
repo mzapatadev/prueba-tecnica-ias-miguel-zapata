@@ -1,0 +1,117 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { TransferGateway } from "@gateway/TransferGateway";
+import { ApiFailure } from "@model/ApiFailure";
+import { AccountsOverview, TransferInput, TransferReceipt } from "@model/transfers";
+import { IntentKey } from "@use-case/IntentKey";
+
+export type OverviewState =
+  | { status: "loading" }
+  | { status: "ready"; data: AccountsOverview }
+  | { status: "error"; message: string }
+  | { status: "expired"; data: AccountsOverview | null };
+
+export type SubmissionState =
+  | { status: "idle" }
+  | { status: "submitting" }
+  | { status: "success"; receipt: TransferReceipt }
+  | { status: "failed"; failure: ApiFailure };
+
+const QUOTA_EXCEEDED = "CUPO_EXCEDIDO";
+const UNEXPECTED_MESSAGE = "Ocurrió un error inesperado.";
+
+function toFailure(error: unknown): ApiFailure {
+  return error instanceof ApiFailure
+    ? error
+    : new ApiFailure(UNEXPECTED_MESSAGE, { kind: "network" }, { cause: error });
+}
+
+export function overviewData(overview: OverviewState): AccountsOverview | null {
+  return overview.status === "ready" || overview.status === "expired" ? overview.data : null;
+}
+
+export interface TransferScreen {
+  overview: OverviewState;
+  submission: SubmissionState;
+  lastActivityAt: number;
+  refresh: () => Promise<void>;
+  submit: (input: TransferInput) => Promise<void>;
+  retry: () => Promise<void>;
+  discardFailure: () => void;
+  startOver: () => void;
+}
+
+export function useTransferScreen(gateway: TransferGateway, token: string): TransferScreen {
+  const [overview, setOverview] = useState<OverviewState>({ status: "loading" });
+  const [submission, setSubmission] = useState<SubmissionState>({ status: "idle" });
+  const [lastActivityAt, setLastActivityAt] = useState(() => Date.now());
+  const intentKey = useRef(new IntentKey());
+  const lastInput = useRef<TransferInput | null>(null);
+
+  const touch = useCallback((): void => setLastActivityAt(Date.now()), []);
+
+  const refresh = useCallback(async (): Promise<void> => {
+    try {
+      const data = await gateway.getAccounts(token);
+      setOverview({ status: "ready", data });
+    } catch (error) {
+      const failure = toFailure(error);
+      setOverview(current =>
+        failure.isSessionExpired
+          ? { status: "expired", data: overviewData(current) }
+          : { status: "error", message: failure.message },
+      );
+    } finally {
+      touch();
+    }
+  }, [gateway, token, touch]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const updateQuota = useCallback((availableQuota: number): void => {
+    setOverview(current =>
+      current.status === "ready" ? { status: "ready", data: { ...current.data, availableQuota } } : current,
+    );
+  }, []);
+
+  const send = useCallback(
+    async (input: TransferInput): Promise<void> => {
+      lastInput.current = input;
+      setSubmission({ status: "submitting" });
+      try {
+        const receipt = await gateway.createTransfer(token, intentKey.current.keyFor(input), input);
+        intentKey.current.complete();
+        updateQuota(receipt.availableQuota);
+        setSubmission({ status: "success", receipt });
+      } catch (error) {
+        const failure = toFailure(error);
+        if (failure.isSessionExpired) {
+          setOverview(current => ({ status: "expired", data: overviewData(current) }));
+        }
+        if (failure.code === QUOTA_EXCEEDED && failure.availableQuota !== null) {
+          updateQuota(failure.availableQuota);
+        }
+        setSubmission({ status: "failed", failure });
+      } finally {
+        touch();
+      }
+    },
+    [gateway, token, touch, updateQuota],
+  );
+
+  const retry = useCallback(async (): Promise<void> => {
+    if (lastInput.current !== null) {
+      await send(lastInput.current);
+    }
+  }, [send]);
+
+  // Descartar el fallo conserva la clave: si el usuario repite exactamente lo mismo, el servidor la reconoce.
+  const discardFailure = useCallback((): void => setSubmission({ status: "idle" }), []);
+  const startOver = useCallback((): void => {
+    lastInput.current = null;
+    setSubmission({ status: "idle" });
+  }, []);
+
+  return { overview, submission, lastActivityAt, refresh, submit: send, retry, discardFailure, startOver };
+}
