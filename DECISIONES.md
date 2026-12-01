@@ -178,7 +178,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Tema:** pruebas
 - **Decisión:** back: unitarias del dominio (calculadora, cupo, enmascarado) + pruebas de contrato HTTP con supertest sobre SQLite real en memoria (más fiel que mocks para transacciones y restricciones), con reloj fijo y las solicitudes de ejemplo de 4.1, casos borde, concurrencia y errores. Front: Vitest + Testing Library con puerto falso (flujos, reintentos con la misma clave, sesión con temporizadores falsos), adaptador HTTP con `fetch` simulado (sin cuerpo, red, tiempo de espera) y **axe-core** sobre cada estado de la pantalla. Cada prueba cita su regla (RN-xx).
 - **Cobertura:** 100 % de sentencias, ramas, funciones y líneas en back y front, exigida con umbrales (`coverageThreshold` en Jest y `thresholds` en Vitest) para que no se degrade. Para llegar ahí no se usaron comentarios de exclusión: se eliminaron ramas inalcanzables (por ejemplo, la suma de cupo siempre devuelve una fila por `COALESCE`) y se probaron los caminos reales que faltaban (401 en la primera carga, error que no es de la API, sesión recuperada tras un 401). Solo se excluye `Customer.ts`, que declara tipos y no tiene código ejecutable.
-- **Qué NO probé y por qué:** navegadores reales (Chrome/Edge/Firefox) ni lector de pantalla real (sin tiempo; axe en jsdom no mide contraste, no se midió); pruebas E2E con servidor y navegador; carga con varias instancias; la liquidación ACH (fuera de alcance).
+- **Qué NO probé y por qué:** pruebas visuales automatizadas (capturas comparadas) ni de compatibilidad automatizada entre navegadores; revisión manual solo en el navegador integrado (Chromium), en móvil y escritorio. Tampoco lector de pantalla real (sin tiempo; axe en jsdom no mide contraste, no se midió); pruebas E2E con servidor y navegador; carga con varias instancias; la liquidación ACH (fuera de alcance).
 - **Dónde se ve:** `backend/tests/`, `frontend/tests/`, `docs/02-reglas-de-negocio.md` (regla → prueba).
 
 ### D-23 Montos como enteros
@@ -198,6 +198,15 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Por qué:** los radios nativos dan navegación con flechas, foco y anuncio del lector de pantalla gratis; la tarjeta muestra alias, banco, tipo, número enmascarado y titular, que es lo que la persona debe confirmar antes de mover dinero (el incidente muestra el costo de un error).
 - **Consecuencias y trade-offs:** `:has()` para resaltar la tarjeta seleccionada (soportado en Chrome, Edge y Firefox actuales); con muchas cuentas inscritas haría falta buscador o paginación.
 - **Dónde se ve:** `AccountPicker.tsx`, `OverviewPanel.tsx`, `ReceiptPanel.tsx`, `Layout.tsx`, `styles.css`.
+
+### D-26 Política de seguridad de contenido (CSP) en el front
+- **Tema:** seguridad
+- **Contexto:** la competencia de seguridad del cargo pide, en front-end, protección contra XSS, CSP, manejo de sesión y tokens y control de las dependencias que carga el navegador.
+- **Alternativas consideradas:** (a) CSP como `<meta>` inyectada solo en el build de producción; (b) cabecera HTTP desde el servidor que sirva el front (lo ideal, pero el despliegue no hace parte de la prueba); (c) sin CSP, confiando solo en el escape de React.
+- **Decisión:** (a): `default-src 'self'`, `script-src 'self'`, `connect-src` limitado a la API configurada, `object-src 'none'`, `base-uri` y `form-action 'self'`. `style-src` admite estilos en línea porque PrimeReact los inyecta. No se aplica en desarrollo porque el refresco en caliente de Vite usa un script en línea.
+- **Por qué:** si se colara un script, no podría cargarse desde otro origen ni enviar datos a un servidor ajeno. La API ya envía su propia CSP con `helmet`.
+- **Consecuencias y trade-offs:** `frame-ancestors` no funciona en `<meta>`: en producción la CSP debe ir como cabecera del servidor web (R-07). Verificado manualmente con `vite preview`: la pantalla carga y opera sin violaciones en consola.
+- **Dónde se ve:** `frontend/vite.config.ts` (plugin `content-security-policy`).
 
 ## Verificación contra el criterio de completitud (sección 10)
 | Criterio | Estado | Evidencia |
