@@ -524,3 +524,56 @@ legend {
     padding-inline: 1rem;
   }
 }
+
+/* Diálogo modal de sesión: el fondo queda inerte (showModal) y se atenúa con desenfoque. */
+.session-dialog {
+  width: min(26rem, calc(100vw - 2rem));
+  border: 0;
+  border-radius: 20px;
+  padding: 2rem 1.75rem 1.5rem;
+  text-align: center;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 24px 64px rgb(11 31 58 / 35%);
+  animation: dialog-in 0.2s ease-out;
+}
+
+.session-dialog::backdrop {
+  background: rgb(11 31 58 / 60%);
+  backdrop-filter: blur(6px);
+}
+
+.session-dialog p {
+  color: var(--muted);
+  margin: 0 0 1.5rem;
+}
+
+.dialog-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  margin-bottom: 0.75rem;
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.session-dialog-expired .dialog-icon {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-dialog {
+    animation: none;
+  }
+}

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { afterEach, vi } from "vitest";
@@ -302,10 +302,12 @@ describe("Transfer screen - session (5 min server, WCAG 2.2.1)", () => {
 
     await act(async () => vi.advanceTimersByTimeAsync(SESSION_WARNING_AFTER_MS + 1000));
 
-    const notice = await screen.findByText(/tu sesión está por vencer/i);
-    expect(notice.closest("[role=alert]")).not.toBeNull();
+    const dialog = await screen.findByRole("alertdialog", { name: "¿Sigues ahí?" });
+    expect(dialog).toHaveAttribute("open");
+    expect(dialog).toHaveAccessibleDescription(/tu sesión está por vencer/i);
+    expect(screen.getByRole("button", { name: "Seguir en sesión" })).toHaveFocus();
     await user.click(screen.getByRole("button", { name: "Seguir en sesión" }));
-    await waitFor(() => expect(screen.queryByText(/tu sesión está por vencer/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(gateway.getAccounts).toHaveBeenCalledTimes(2);
     expect(screen.getByLabelText(/monto/i)).toHaveValue("5000");
   });
@@ -319,11 +321,11 @@ describe("Transfer screen - session (5 min server, WCAG 2.2.1)", () => {
     );
 
     await submit(user);
-    expect(await screen.findByText(/tu sesión venció/i)).toBeInTheDocument();
+    expect(await screen.findByRole("alertdialog", { name: "Tu sesión venció" })).toBeInTheDocument();
     expect(screen.getByLabelText(/monto/i)).toHaveValue("5000");
     await user.click(screen.getByRole("button", { name: "Reiniciar sesión" }));
 
-    await waitFor(() => expect(screen.queryByText(/tu sesión venció/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   });
 });
 
@@ -428,7 +430,7 @@ describe("Transfer screen - unexpected failures", () => {
     await user.type(screen.getByLabelText(/token de acceso/i), "tok");
     await user.click(screen.getByRole("button", { name: "Ingresar" }));
 
-    expect(await screen.findByText(/tu sesión venció/i)).toBeInTheDocument();
+    expect(await screen.findByRole("alertdialog", { name: "Tu sesión venció" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Tu cupo de hoy" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Reiniciar sesión" }));
     expect(await screen.findByRole("heading", { name: "Tu cupo de hoy" })).toBeInTheDocument();
@@ -442,11 +444,28 @@ describe("Transfer screen - session recovery", () => {
     await fillForm(user, "5000");
     gateway.createTransfer.mockRejectedValueOnce(new ApiFailure("Sesión vencida", { kind: "http", status: 401 }));
     await submit(user);
-    await screen.findByText(/tu sesión venció/i);
+    await screen.findByRole("alertdialog", { name: "Tu sesión venció" });
 
     await submit(user);
 
     expect(await screen.findByRole("heading", { name: "Transferencia registrada" })).toBeInTheDocument();
-    expect(screen.queryByText(/tu sesión venció/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("Session dialog - keyboard", () => {
+  it("should restart the session when Escape cancels the modal dialog instead of leaving it undecided", async () => {
+    const gateway = fakeGateway();
+    gateway.getAccounts.mockRejectedValueOnce(new ApiFailure("Sesión vencida", { kind: "http", status: 401 }));
+    const user = userEvent.setup();
+    render(<App gateway={gateway} />);
+    await user.type(screen.getByLabelText(/token de acceso/i), "tok");
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Tu sesión venció" });
+
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+
+    expect(await screen.findByRole("heading", { name: "Tu cupo de hoy" })).toBeInTheDocument();
+    expect(gateway.getAccounts).toHaveBeenCalledTimes(2);
   });
 });
