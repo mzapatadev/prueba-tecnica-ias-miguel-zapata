@@ -34,14 +34,14 @@ describe("POST /v1/transferencias - sample requests from the statement", () => {
     expect(res.body).toMatchObject({ codigo: "CUPO_EXCEDIDO", cupoDisponible: 3_500_000 });
   });
 
-  it("RN-04 should answer 422 CUENTA_INACTIVA when transferring to inactive account ci_03", async () => {
+  it("RN-15 should answer 422 CUENTA_INACTIVA when transferring to inactive account ci_03", async () => {
     const res = await post(env, TOKEN_INDIVIDUAL, newKey(), { cuentaInscritaId: "ci_03", monto: 500_000 });
 
     expect(res.status).toBe(422);
     expect(res.body.codigo).toBe("CUENTA_INACTIVA");
   });
 
-  it("RN-03 should answer 404 CUENTA_NO_ENCONTRADA when the account belongs to another customer (ci_07)", async () => {
+  it("RN-14 should answer 404 CUENTA_NO_ENCONTRADA when the account belongs to another customer (ci_07)", async () => {
     const res = await post(env, TOKEN_INDIVIDUAL, newKey(), { cuentaInscritaId: "ci_07", monto: 100_000 });
 
     expect(res.status).toBe(404);
