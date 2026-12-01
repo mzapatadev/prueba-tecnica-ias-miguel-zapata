@@ -1,5 +1,5 @@
 # Registro de decisiones — DS-FS-20261120-nde8
-Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:12 · Fin: 21:27
+Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:12 · Fin: 21:41
 
 > Plazo: 120 minutos (enunciado, sección 1), es decir, hasta las 21:58.
 
@@ -220,11 +220,42 @@ Usé un asistente de IA como apoyo para escribir código y borradores, como perm
 - **Consecuencias y trade-offs:** `frame-ancestors` no funciona en `<meta>`: en producción la CSP debe ir como cabecera del servidor web (R-07). Verificado manualmente con `vite preview`: la pantalla carga y opera sin violaciones en consola.
 - **Dónde se ve:** `frontend/vite.config.ts` (plugin `content-security-policy`).
 
+### D-27 Cerrar sesión solo en el cliente
+- **Tema:** seguridad / diseño
+- **Contexto:** en un canal bancario la persona debe poder salir cuando quiera, por ejemplo en un equipo compartido. El contrato de 4.2 no trae un endpoint de cierre y el enunciado pide no agregar endpoints.
+- **Alternativas consideradas:** (a) botón «Cerrar sesión» que descarta el token de memoria y vuelve al ingreso; (b) agregar `POST /v1/sesion/cerrar` para invalidar la sesión en el servidor (más completo, pero rompe la restricción del enunciado); (c) no ofrecer cierre y esperar el vencimiento de 5 minutos.
+- **Decisión:** elegí (a).
+- **Por qué:** cumple la necesidad del usuario sin salirme del contrato. Como el token solo vive en memoria, al descartarlo ya no queda en el navegador.
+- **Consecuencias y trade-offs:** la sesión del servidor sigue viva hasta 5 minutos. Con un proveedor de identidad real, el cierre invalidaría el token en el servidor (R-08).
+- **Dónde se ve:** `TransferPage.tsx`, `App.tsx`; prueba «should discard the token and return to the login panel…».
+
+### D-28 Reintento manual y no automático
+- **Tema:** diseño / riesgo
+- **Contexto:** en la v1 el cliente reintentaba solo hasta dos veces ante un 504, y eso multiplicó la carga y los duplicados (INCIDENTE.md).
+- **Alternativas consideradas:** (a) reintentos automáticos con espera creciente y la misma clave; (b) un solo reintento automático; (c) ningún reintento automático: mostrar el resultado incierto y que la persona decida.
+- **Decisión:** elegí (c).
+- **Por qué:** con dinero de por medio prefiero que la persona sepa que el resultado es incierto y decida. Con la misma clave, reintentar ya es seguro, así que lo que ganaba un reintento automático era poco frente al riesgo de presionar un servicio que ya está lento.
+- **Consecuencias y trade-offs:** un clic más para el usuario en el caso raro de una falla de red. Si el producto lo pide, (a) se agrega en `useTransferScreen` sin tocar el servidor.
+
+### D-29 Tiempo de espera del cliente de 10 segundos
+- **Tema:** diseño
+- **Contexto:** el gateway corta a los 3 s con 504; el navegador debe tener su propio límite por si la red se cuelga.
+- **Alternativas consideradas:** (a) 10 s; (b) 3 s, igual al gateway (competiría con el 504 y daría errores más confusos); (c) sin límite (la pantalla podría quedarse esperando indefinidamente).
+- **Decisión:** elegí (a).
+- **Por qué:** es mayor que el corte del gateway, así que normalmente el cliente recibe primero el 504 con información, y solo se activa si la red se cae. En ambos casos el resultado es «incierto» y se reintenta con la misma clave.
+- **Dónde se ve:** `REQUEST_TIMEOUT_MS` en `HttpTransferGateway.ts`.
+
+### D-30 Qué prioricé con el tiempo disponible
+- **Tema:** proceso
+- **Contexto:** 120 minutos para tres partes y un registro de decisiones que pesa tanto como el código.
+- **Decisión:** primero las reglas que mueven dinero (día contable, cupo, idempotencia y concurrencia) con sus pruebas, porque un error ahí es el que causó el incidente; después la pantalla; después el análisis y la documentación. Lo visual y los extras (CSP, diálogo modal, cobertura del 100 %) vinieron solo con todo lo obligatorio ya en verde.
+- **Alternativa descartada:** construir primero toda la interfaz para mostrar algo visible pronto; si el tiempo se acababa, quedaba lo más riesgoso sin probar.
+
 ## Verificación contra el criterio de completitud (sección 10)
 | Criterio | Estado | Evidencia |
 |---|---|---|
 | Parte 1: endpoints según reglas y pruebas con un comando | Cumple | `npm test` (raíz) → 72 pruebas del back en verde, cobertura 100 %; ejemplos de 4.1 en `backend/tests/api/transfers.test.ts`; prueba manual contra el servidor real (GET, POST, repetición idempotente, 401) |
-| Parte 2: pantalla contra la API, validación coherente, pruebas | Cumple | 65 pruebas del front en verde, cobertura 100 %; mismas reglas en `CreateTransferDto` y `TransferForm` (D-19); axe-core sin violaciones |
+| Parte 2: pantalla contra la API, validación coherente, pruebas | Cumple | 66 pruebas del front en verde, cobertura 100 %; mismas reglas en `CreateTransferDto` y `TransferForm` (D-19); axe-core sin violaciones |
 | Parte 3: causa raíz en la capa correcta con evidencia; guía de extensión | Cumple | `INCIDENTE.md` (H1–H7; causa raíz en cliente/contrato, disparador en servicio/datos); `GUIA-EXTENSION.md` |
 | DECISIONES.md con alternativas y las tres horas | Cumple | este archivo |
 | Verificación no funcional | Cumple | `npm run perf` (rendimiento) y axe-core (accesibilidad) |
@@ -232,12 +263,12 @@ Usé un asistente de IA como apoyo para escribir código y borradores, como perm
 
 ## Lo que dejé fuera y por qué
 - **Liquidación por ACH y transición de estados** (explícito en 5.1): no se construye.
-- **Autenticación real, refresco de tokens y cierre de sesión:** el enunciado simula la autenticación.
+- **Autenticación real, refresco de tokens y cierre de sesión en el servidor:** el enunciado simula la autenticación. Sí agregué el cierre de sesión en el cliente (D-27).
 - **Limitación de tasa (rate limiting) y WAF:** se cubriría en el gateway del banco; se anota en RIESGOS.md (R-07).
 - **Paginación del listado de cuentas:** el cliente tiene pocas cuentas inscritas; añadirla agregaría parámetros al contrato.
 - **Más endpoints/pantallas** (consultar una transferencia, listar historial): fuera de alcance; habrían ayudado a "confirmar si salió" tras un resultado incierto (R-03).
 - **Docker, CI y despliegue:** se piden explícitamente como no esperados.
-- **Cobertura de navegadores y lectores de pantalla reales:** ver D-22.
+- **Pruebas automatizadas en Chrome, Edge y Firefox y con lectores de pantalla reales:** las haría con Playwright y una revisión con NVDA; no cabían en el tiempo sin sacrificar las reglas de negocio (ver D-22 y D-30).
 
 ## Si tuviera más tiempo
 - Endpoint de consulta de transferencia por clave para resolver el resultado incierto sin riesgo.
