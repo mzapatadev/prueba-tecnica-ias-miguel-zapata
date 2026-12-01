@@ -24,7 +24,7 @@ Corte vertical (API + pantalla web) del flujo «Transferir a cuenta inscrita», 
 npm run install:all
 ```
 
-(equivale a `npm ci` en `backend/` y en `frontend/`.)
+(equivale a `npm ci` en `backend/` y en `frontend/`.) `backend/.npmrc` desactiva los scripts de instalación: `better-sqlite3` usa el binario precompilado que trae el paquete, así que no hace falta Visual Studio ni compilar nada.
 
 ## Ejecutar
 

@@ -46,7 +46,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Alternativas consideradas:** (a) SQLite (better-sqlite3); (b) repositorio en memoria; (c) PostgreSQL en contenedor.
 - **Decisión:** (a), archivo o `:memory:` según `DB_PATH`.
 - **Por qué:** da transacciones reales, restricciones (`PRIMARY KEY`, `CHECK`, FK), índices y plan de consulta verificable, sin servicios externos para el evaluador. Una instalación sin problemas (<2 min) hizo innecesario el plan B en memoria. PostgreSQL es lo correcto en producción pero añade Docker y configuración que no aportan a este corte.
-- **Consecuencias y trade-offs:** un solo proceso escritor; para varias instancias hay que pasar a PostgreSQL (`SELECT … FOR UPDATE`/aislamiento serializable). El puerto `TransferRepository` aísla ese cambio. Se documenta como R-01.
+- **Consecuencias y trade-offs:** `better-sqlite3` 13 trae binarios precompilados dentro del paquete (`prebuilds/`), pero `npm ci` intentaba compilarlo con node-gyp (exige Visual Studio en Windows). Lo detecté instalando desde un clon limpio; `backend/.npmrc` con `ignore-scripts=true` evita la compilación y usa el binario incluido (verificado: `npm ci` + 67 pruebas en verde en un clon limpio). Un solo proceso escritor; para varias instancias hay que pasar a PostgreSQL (`SELECT … FOR UPDATE`/aislamiento serializable). El puerto `TransferRepository` aísla ese cambio. Se documenta como R-01.
 - **Dónde se ve:** `infrastructure/adapters/sqlite/`.
 
 ### D-04 El día contable se calcula al escribir y se guarda en la transferencia
