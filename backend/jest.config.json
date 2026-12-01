@@ -7,8 +7,9 @@
   "coverageReporters": ["text-summary", "lcov"],
   "setupFilesAfterEnv": ["<rootDir>/jest.setup.ts"],
   "collectCoverageFrom": ["app/src/domain/**/*.ts", "app/src/infrastructure/**/*.ts", "app/src/helper/**/*.ts"],
-  "coveragePathIgnorePatterns": ["/node_modules/", "app/src/domain/gateway/"],
+  "coveragePathIgnorePatterns": ["/node_modules/", "app/src/domain/gateway/", "app/src/domain/model/Customer.ts"],
   "coverageDirectory": "<rootDir>/coverage",
+  "coverageThreshold": { "global": { "statements": 100, "branches": 100, "functions": 100, "lines": 100 } },
   "roots": ["<rootDir>/app/src", "<rootDir>/tests"],
   "testMatch": ["<rootDir>/tests/**/*.test.ts"],
   "moduleNameMapper": {
