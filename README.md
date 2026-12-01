@@ -1,4 +1,4 @@
-# Transferir a cuenta inscrita — versión 2 (Banco Cordillera)
+# Transferir a cuenta inscrita, versión 2 (Banco Cordillera)
 
 Corte vertical (API + pantalla web) del flujo «Transferir a cuenta inscrita», construido desde cero para la prueba técnica DS-FS-20261120-nde8, más el análisis del incidente de la versión 1.
 
@@ -28,14 +28,14 @@ npm run install:all
 
 ## Ejecutar
 
-Terminal 1 — API en <http://localhost:3000> (documentación OpenAPI en <http://localhost:3000/docs>):
+Terminal 1: API en <http://localhost:3000> (documentación OpenAPI en <http://localhost:3000/docs>):
 
 ```powershell
 cd backend
 npm run dev
 ```
 
-Terminal 2 — pantalla en <http://localhost:5173>:
+Terminal 2: pantalla en <http://localhost:5173>:
 
 ```powershell
 cd frontend

@@ -1,7 +1,19 @@
 # Registro de decisiones — DS-FS-20261120-nde8
 Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:12 · Fin: 21:27
 
-> Plazo: 120 minutos (enunciado, sección 1), es decir hasta las 21:58. El prompt interno hablaba de 2 h 15 min; manda el enunciado.
+> Plazo: 120 minutos (enunciado, sección 1), es decir, hasta las 21:58.
+
+## Cómo trabajé
+Usé un asistente de IA como apoyo para escribir código y borradores, como permite la sección 9 del enunciado. Las decisiones de este registro las revisé y las tomé yo. Estas son las que más cambiaron el resultado:
+
+- **Orden de trabajo:** seguí el orden del enunciado (Parte 1 → 2 → 3) y llevé este archivo desde el inicio, no al final.
+- **Convención de idioma:** el código en inglés, como en los proyectos de mi equipo, pero el contrato HTTP literal en español, porque es lo que pide el enunciado y lo que consumiría otro sistema (D-12).
+- **Persistencia real y no en memoria:** quería que la atomicidad y la unicidad de la clave las garantizara una base de datos y no el código (D-03, D-05).
+- **Revisión del entregable:** al instalar desde un clon limpio, `npm ci` fallaba por la compilación de `better-sqlite3`, y lo corregí antes de entregar (D-03). También fijé versiones que rompían la instalación (D-01).
+- **Cobertura al 100 % sin trampas:** pedí llegar al 100 % sin comentarios que excluyeran código; donde había ramas imposibles, simplifiqué el código en vez de taparlas (D-22).
+- **Interfaz de banco:** las cuentas como tarjetas, para que la persona confirme el destino antes de mover dinero, y la sesión como diálogo modal que bloquea el fondo (D-18, D-25).
+- **Seguridad del navegador:** al revisar las competencias del cargo noté que faltaba la política de seguridad de contenido y la agregué (D-26).
+- **Lo que dejé fuera a propósito:** endpoints de consulta, autenticación real, despliegue y pruebas automatizadas en varios navegadores (ver «Lo que dejé fuera y por qué»).
 
 ## Supuestos
 | # | Supuesto | Por qué lo asumí | Qué cambiaría si es falso |
@@ -26,16 +38,16 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Tema:** stack
 - **Contexto:** hay que entregar servicio y pantalla en 120 min, defendibles de memoria.
 - **Alternativas consideradas:** (a) TypeScript + Express 5 + React 18/Vite + PrimeReact (el stack que ya domino); (b) NestJS + Next.js (más estructura, más tiempo de configuración y más magia que explicar); (c) Fastify + Svelte (mejor rendimiento bruto, menor dominio).
-- **Decisión:** (a). Monorepo con `backend/`, `frontend/` y scripts en la raíz.
-- **Por qué:** el rendimiento pedido (p95 ≤ 300 ms) lo cumple con holgura (ver D-21); el costo de cambiar de stack era mayor que cualquier ganancia. PrimeReact se fijó en la versión 10 porque la 11 exige React 19.
-- **Consecuencias y trade-offs:** dos `node_modules`; un solo repositorio facilita la revisión. Se fijó `@testing-library/jest-dom` en la versión 6 porque la 8 exige Vitest 5 y rompía `npm ci`; se retiraron dependencias sin uso (`class-transformer`, `loglevel`). Express 5 propaga errores síncronos y asíncronos al manejador central sin envoltorios.
+- **Decisión:** elegí (a): un solo repositorio con `backend/`, `frontend/` y scripts en la raíz.
+- **Por qué:** el rendimiento pedido (p95 ≤ 300 ms) lo cumple con holgura (ver D-21); el costo de cambiar de stack era mayor que cualquier ganancia. Fijé PrimeReact en la versión 10 porque la 11 exige React 19.
+- **Consecuencias y trade-offs:** dos `node_modules`; un solo repositorio facilita la revisión. Fijé `@testing-library/jest-dom` en la versión 6 porque la 8 exige Vitest 5 y rompía `npm ci`, y quité dependencias sin uso (`class-transformer`, `loglevel`). Express 5 propaga errores síncronos y asíncronos al manejador central sin envoltorios.
 - **Dónde se ve:** `backend/package.json`, `frontend/package.json`.
 
 ### D-02 Arquitectura limpia con puertos
 - **Tema:** arquitectura
 - **Contexto:** las reglas (día contable, cupo, idempotencia) deben poder probarse sin HTTP ni base de datos, y el motor de persistencia puede cambiar (en producción sería otra base).
 - **Alternativas consideradas:** (a) capas hexagonales `domain/{model,gateway,usecase}` + `infrastructure/{adapters,entry-points}`; (b) controladores gruesos con SQL directo (rápido pero las reglas quedan mezcladas con HTTP); (c) servicios con ORM.
-- **Decisión:** (a). El dominio no importa Express, SQLite ni class-validator; solo recibe puertos (`Clock`, `BankCalendar`, `TransferRepository`, `CustomerRepository`, `SessionStore`) por constructor (tsyringe).
+- **Decisión:** elegí (a). El dominio no importa Express, SQLite ni class-validator; solo recibe puertos (`Clock`, `BankCalendar`, `TransferRepository`, `CustomerRepository`, `SessionStore`) por constructor (tsyringe).
 - **Por qué:** cada regla tiene un archivo y una prueba con su ID (RN-xx). Permite fijar el reloj y cambiar SQLite por PostgreSQL tocando un adaptador.
 - **Consecuencias y trade-offs:** más archivos que un CRUD directo; el beneficio es testabilidad y claridad para quien mantenga el código.
 - **Dónde se ve:** `backend/app/src/domain/`, `backend/app/src/config/Container.ts`.
@@ -44,7 +56,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Tema:** datos
 - **Contexto:** el enunciado pide "el motor que elijas" y exige atomicidad con peticiones simultáneas.
 - **Alternativas consideradas:** (a) SQLite (better-sqlite3); (b) repositorio en memoria; (c) PostgreSQL en contenedor.
-- **Decisión:** (a), archivo o `:memory:` según `DB_PATH`.
+- **Decisión:** elegí (a), con archivo o `:memory:` según `DB_PATH`.
 - **Por qué:** da transacciones reales, restricciones (`PRIMARY KEY`, `CHECK`, FK), índices y plan de consulta verificable, sin servicios externos para el evaluador. Una instalación sin problemas (<2 min) hizo innecesario el plan B en memoria. PostgreSQL es lo correcto en producción pero añade Docker y configuración que no aportan a este corte.
 - **Consecuencias y trade-offs:** `better-sqlite3` 13 trae binarios precompilados dentro del paquete (`prebuilds/`), pero `npm ci` intentaba compilarlo con node-gyp (exige Visual Studio en Windows). Lo detecté instalando desde un clon limpio; `backend/.npmrc` con `ignore-scripts=true` evita la compilación y usa el binario incluido (verificado: `npm ci` + 67 pruebas en verde en un clon limpio). Un solo proceso escritor; para varias instancias hay que pasar a PostgreSQL (`SELECT … FOR UPDATE`/aislamiento serializable). El puerto `TransferRepository` aísla ese cambio. Se documenta como R-01.
 - **Dónde se ve:** `infrastructure/adapters/sqlite/`.
@@ -53,7 +65,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Tema:** datos / rendimiento
 - **Contexto:** la tabla de producción tiene 38 millones de filas (+1,2 M/mes) y un cliente empresarial tiene más de 380.000 en su histórico. En el incidente `validarCupo` tardó ≈ 3,5–4,0 s solo para empresariales.
 - **Alternativas consideradas:** (a) guardar `accounting_day` y un índice `(customer_id, accounting_day, status, amount)`; (b) calcular el día desde `created_at` en cada consulta (no sargable, recorre el histórico del cliente); (c) una tabla de contadores diarios por cliente.
-- **Decisión:** (a).
+- **Decisión:** elegí (a).
 - **Por qué:** el cupo es una suma sobre ≤ 1.500 filas del día (cota de negocio del segmento empresarial), resuelta por un **índice cubriente** sin leer la tabla; el costo no depende del histórico. (c) añade una segunda fuente de verdad que hay que mantener cuando ACH rechaza una transferencia. Medido: p95 ≈ 13 ms con 1,18 M de filas y 381.500 del cliente más exigente.
 - **Consecuencias y trade-offs:** el día contable queda congelado al crear; si cambia el calendario no se recalcula (R-06). Las filas históricas migradas necesitan un relleno de `accounting_day` (R-05).
 - **Dónde se ve:** `sqlite/Database.ts`, `scripts/perf.ts`, `backend/tests/api/transfers.test.ts`.
@@ -62,7 +74,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Tema:** patrón / concurrencia
 - **Contexto:** dos peticiones simultáneas con claves distintas pueden, cada una, ver cupo suficiente y juntas excederlo (condición de carrera "check-then-act").
 - **Alternativas consideradas:** (a) `BEGIN IMMEDIATE` con todo el trabajo síncrono dentro; (b) mutex en memoria por cliente (no protege con varias instancias); (c) control optimista con reintento.
-- **Decisión:** (a). `runAtomically` ejecuta lectura de idempotencia, validación de cuenta, suma de cupo, inserción y guardado de la respuesta en una transacción.
+- **Decisión:** elegí (a). `runAtomically` ejecuta lectura de idempotencia, validación de cuenta, suma de cupo, inserción y guardado de la respuesta en una transacción.
 - **Por qué:** SQLite toma el bloqueo de escritura al inicio, así que nadie intercala. Si algo falla, todo se revierte: no queda una transferencia sin su registro de idempotencia. Pruebas: 20 peticiones simultáneas con la misma clave crean una; 10 de 1.000.000 con claves distintas contra 3.500.000 de cupo crean exactamente 3.
 - **Consecuencias y trade-offs:** el trabajo dentro de la transacción es síncrono (el puerto lo expresa así); en PostgreSQL pasaría a ser asíncrono con bloqueo de fila del cliente.
 - **Dónde se ve:** `SqliteTransferRepository.runAtomically`, `CreateTransfer`.
@@ -71,7 +83,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Tema:** patrón / integración
 - **Contexto:** el contrato exige repetir la misma clave con el mismo cuerpo → respuesta original; con otro cuerpo → 409. Es la defensa del incidente.
 - **Alternativas consideradas:** (a) tabla `idempotency(customer_id, key, fingerprint, receipt)` con `PRIMARY KEY (customer_id, key)`; (b) columna única en `transfers` (no guarda la respuesta original ni distingue cuerpos); (c) caché en memoria (se pierde al reiniciar y no sirve con varias instancias).
-- **Decisión:** (a). La huella es SHA-256 del cuerpo **normalizado** (cuenta, monto, descripción recortada). Se evalúa **antes** de cuenta y cupo para que una repetición nunca falle por su propio efecto (p. ej. consumir el cupo y luego dar `CUPO_EXCEDIDO`).
+- **Decisión:** elegí (a). La huella es SHA-256 del cuerpo **normalizado** (cuenta, monto, descripción recortada). Se evalúa **antes** de cuenta y cupo para que una repetición nunca falle por su propio efecto (p. ej. consumir el cupo y luego dar `CUPO_EXCEDIDO`).
 - **Por qué:** la restricción única de base de datos sigue protegiendo aunque dos instancias compitan; la respuesta se guarda en la misma transacción que la transferencia.
 - **Consecuencias y trade-offs:** la tabla crece con cada transferencia (política de retención: R-04). Los errores no se guardan (S-06). No es una entidad de negocio nueva (el enunciado pide solo `CuentaInscrita` y `Transferencia`): es un registro técnico del contrato `Idempotency-Key`. La alternativa de guardar la clave, la huella y el cupo resultante como columnas de `transfers` con `UNIQUE (customer_id, idempotency_key)` también es válida; preferí la tabla aparte para no mezclar datos del protocolo HTTP con la transferencia y poder purgarla por antigüedad sin tocar el histórico contable.
 - **Dónde se ve:** `CreateTransfer.resolveReplay`, `helper/fingerprint.ts`.
@@ -132,7 +144,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Tema:** arquitectura
 - **Contexto:** el proyecto de referencia usa tsyringe también en front.
 - **Alternativas:** tsyringe (necesita `emitDecoratorMetadata`, que esbuild/Vite no emite sin plugin adicional) o inyección manual en `config/ioc.ts` + props.
-- **Decisión:** manual. El puerto `TransferGateway` se pasa a `<App>`; las pruebas inyectan un doble.
+- **Decisión:** la hice manual. El puerto `TransferGateway` se pasa a `<App>`; las pruebas inyectan un doble.
 - **Por qué:** misma inversión de dependencias sin una dependencia que exige configuración extra.
 - **Dónde se ve:** `frontend/src/config/ioc.ts`.
 
@@ -140,7 +152,7 @@ Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:1
 - **Tema:** patrón / seguridad
 - **Contexto:** causa raíz del incidente (ver INCIDENTE.md): el cliente de la versión 1 enviaba una clave nueva en cada reintento.
 - **Alternativas:** (a) `IntentKey` en memoria: una clave por intención (cuenta+monto+descripción), reutilizada en cada reintento y renovada solo al tener éxito o al cambiar los datos; (b) clave por petición (es el defecto de la v1); (c) guardarla en `sessionStorage` (sobrevive a una recarga pero el enunciado prohíbe guardar datos de la transferencia en storage).
-- **Decisión:** (a). Además, tras un resultado **incierto** (sin respuesta, red caída, 5xx) el formulario se bloquea y solo ofrece "Reintentar" (misma clave y mismo cuerpo) o "Cancelar", para que nadie cambie el monto bajo la misma clave ni genere otra transferencia sin saber si la primera salió.
+- **Decisión:** elegí (a). Además, tras un resultado **incierto** (sin respuesta, red caída, 5xx) el formulario se bloquea y solo ofrece "Reintentar" (misma clave y mismo cuerpo) o "Cancelar", para que nadie cambie el monto bajo la misma clave ni genere otra transferencia sin saber si la primera salió.
 - **Consecuencias:** si la persona recarga la página durante un resultado incierto pierde la clave; debe revisar sus movimientos (se le indica) — R-03.
 - **Dónde se ve:** `IntentKey.ts`, `useTransferScreen.ts`, `RetryPanel.tsx`; pruebas "should keep the SAME key on retry…".
 
