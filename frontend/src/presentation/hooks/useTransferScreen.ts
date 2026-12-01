@@ -33,14 +33,14 @@ export interface TransferScreen {
   overview: OverviewState;
   submission: SubmissionState;
   lastActivityAt: number;
-  refresh: () => Promise<void>;
+  refresh: (isFirstLoad?: boolean) => Promise<void>;
   submit: (input: TransferInput) => Promise<void>;
   retry: () => Promise<void>;
   discardFailure: () => void;
   startOver: () => void;
 }
 
-export function useTransferScreen(gateway: TransferGateway, token: string): TransferScreen {
+export function useTransferScreen(gateway: TransferGateway, token: string, onInvalidToken: () => void): TransferScreen {
   const [overview, setOverview] = useState<OverviewState>({ status: "loading" });
   const [submission, setSubmission] = useState<SubmissionState>({ status: "idle" });
   const [lastActivityAt, setLastActivityAt] = useState(() => Date.now());
@@ -49,24 +49,46 @@ export function useTransferScreen(gateway: TransferGateway, token: string): Tran
 
   const touch = useCallback((): void => setLastActivityAt(Date.now()), []);
 
-  const refresh = useCallback(async (): Promise<void> => {
+  // Recién ingresado, un 401 puede venir de una sesión anterior del mismo token que ya venció: el servidor la
+  // descarta en esa respuesta y la siguiente petición abre una nueva. Si vuelve a dar 401, el token es inválido.
+  const retryFirstLoad = useCallback(async (): Promise<void> => {
     try {
-      const data = await gateway.getAccounts(token);
-      setOverview({ status: "ready", data });
+      setOverview({ status: "ready", data: await gateway.getAccounts(token) });
     } catch (error) {
       const failure = toFailure(error);
-      setOverview(current =>
-        failure.isSessionExpired
-          ? { status: "expired", data: overviewData(current) }
-          : { status: "error", message: failure.message },
-      );
-    } finally {
-      touch();
+      if (failure.isSessionExpired) {
+        onInvalidToken();
+        return;
+      }
+      setOverview({ status: "error", message: failure.message });
     }
-  }, [gateway, token, touch]);
+  }, [gateway, token, onInvalidToken]);
+
+  const refresh = useCallback(
+    async (isFirstLoad = false): Promise<void> => {
+      try {
+        const data = await gateway.getAccounts(token);
+        setOverview({ status: "ready", data });
+      } catch (error) {
+        const failure = toFailure(error);
+        if (isFirstLoad && failure.isSessionExpired) {
+          await retryFirstLoad();
+          return;
+        }
+        setOverview(current =>
+          failure.isSessionExpired
+            ? { status: "expired", data: overviewData(current) }
+            : { status: "error", message: failure.message },
+        );
+      } finally {
+        touch();
+      }
+    },
+    [gateway, token, touch, retryFirstLoad],
+  );
 
   useEffect(() => {
-    void refresh();
+    void refresh(true);
   }, [refresh]);
 
   const updateQuota = useCallback((availableQuota: number): void => {

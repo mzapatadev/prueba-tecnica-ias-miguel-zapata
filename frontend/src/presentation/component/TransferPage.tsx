@@ -13,10 +13,11 @@ interface Props {
   gateway: TransferGateway;
   token: string;
   onLogout: () => void;
+  onInvalidToken: () => void;
 }
 
-export function TransferPage({ gateway, token, onLogout }: Readonly<Props>): JSX.Element {
-  const screen = useTransferScreen(gateway, token);
+export function TransferPage({ gateway, token, onLogout, onInvalidToken }: Readonly<Props>): JSX.Element {
+  const screen = useTransferScreen(gateway, token, onInvalidToken);
   const { overview, submission } = screen;
   const warn = useSessionWarning(screen.lastActivityAt, overview.status === "ready");
   const data = overviewData(overview);

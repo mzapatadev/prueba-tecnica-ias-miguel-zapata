@@ -421,20 +421,6 @@ describe("Transfer screen - unexpected failures", () => {
     expect(await screen.findByText("Ocurrió un error inesperado.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
   });
-
-  it("should show the expired-session notice when the first load answers 401", async () => {
-    const gateway = fakeGateway();
-    gateway.getAccounts.mockRejectedValueOnce(new ApiFailure("Sesión vencida", { kind: "http", status: 401 }));
-    const user = userEvent.setup();
-    render(<App gateway={gateway} />);
-    await user.type(screen.getByLabelText(/token de acceso/i), "tok");
-    await user.click(screen.getByRole("button", { name: "Ingresar" }));
-
-    expect(await screen.findByRole("alertdialog", { name: "Tu sesión venció" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Tu cupo de hoy" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Reiniciar sesión" }));
-    expect(await screen.findByRole("heading", { name: "Tu cupo de hoy" })).toBeInTheDocument();
-  });
 });
 
 describe("Transfer screen - session recovery", () => {
@@ -453,23 +439,6 @@ describe("Transfer screen - session recovery", () => {
   });
 });
 
-describe("Session dialog - keyboard", () => {
-  it("should restart the session when Escape cancels the modal dialog instead of leaving it undecided", async () => {
-    const gateway = fakeGateway();
-    gateway.getAccounts.mockRejectedValueOnce(new ApiFailure("Sesión vencida", { kind: "http", status: 401 }));
-    const user = userEvent.setup();
-    render(<App gateway={gateway} />);
-    await user.type(screen.getByLabelText(/token de acceso/i), "tok");
-    await user.click(screen.getByRole("button", { name: "Ingresar" }));
-    const dialog = await screen.findByRole("alertdialog", { name: "Tu sesión venció" });
-
-    fireEvent(dialog, new Event("cancel", { cancelable: true }));
-
-    expect(await screen.findByRole("heading", { name: "Tu cupo de hoy" })).toBeInTheDocument();
-    expect(gateway.getAccounts).toHaveBeenCalledTimes(2);
-  });
-});
-
 describe("Transfer screen - logout", () => {
   it("should discard the token and return to the login panel when the user logs out", async () => {
     const gateway = fakeGateway();
@@ -480,5 +449,71 @@ describe("Transfer screen - logout", () => {
     expect(screen.getByLabelText(/token de acceso/i)).toHaveValue("");
     expect(screen.queryByRole("heading", { name: "Tu cupo de hoy" })).not.toBeInTheDocument();
     expect(gateway.getAccounts).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Transfer screen - stale sessions and invalid tokens", () => {
+  it("should retry once and load the screen when the first load hits a stale session (401)", async () => {
+    const gateway = fakeGateway();
+    gateway.getAccounts.mockRejectedValueOnce(new ApiFailure("Sesión vencida", { kind: "http", status: 401 }));
+
+    await login(gateway);
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(gateway.getAccounts).toHaveBeenCalledTimes(2);
+  });
+
+  it("should go back to the login with a clear message when the token is invalid", async () => {
+    const gateway = fakeGateway();
+    gateway.getAccounts.mockRejectedValue(new ApiFailure("Token inválido", { kind: "http", status: 401 }));
+    const user = userEvent.setup();
+    render(<App gateway={gateway} />);
+    await user.type(screen.getByLabelText(/token de acceso/i), "tok-falso");
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+
+    expect(await screen.findByText(/no pudimos validar tu token/i)).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("should show the load error when the retry after a stale session fails for another reason", async () => {
+    const gateway = fakeGateway();
+    gateway.getAccounts
+      .mockRejectedValueOnce(new ApiFailure("Sesión vencida", { kind: "http", status: 401 }))
+      .mockRejectedValueOnce(new ApiFailure("Servicio no disponible", { kind: "http", status: 503 }));
+    const user = userEvent.setup();
+    render(<App gateway={gateway} />);
+    await user.type(screen.getByLabelText(/token de acceso/i), "tok");
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+
+    expect(await screen.findByText("Servicio no disponible")).toBeInTheDocument();
+  });
+
+  it("should keep the expired dialog when restarting the session answers 401 again", async () => {
+    const gateway = fakeGateway();
+    const user = await login(gateway);
+    await fillForm(user, "5000");
+    gateway.createTransfer.mockRejectedValueOnce(new ApiFailure("Sesión vencida", { kind: "http", status: 401 }));
+    await submit(user);
+    await screen.findByRole("alertdialog", { name: "Tu sesión venció" });
+    gateway.getAccounts.mockRejectedValueOnce(new ApiFailure("Sesión vencida", { kind: "http", status: 401 }));
+
+    await user.click(screen.getByRole("button", { name: "Reiniciar sesión" }));
+
+    await waitFor(() => expect(gateway.getAccounts).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("alertdialog", { name: "Tu sesión venció" })).toBeInTheDocument();
+  });
+
+  it("should restart the session when Escape cancels the modal dialog instead of leaving it undecided", async () => {
+    const gateway = fakeGateway();
+    const user = await login(gateway);
+    await fillForm(user, "5000");
+    gateway.createTransfer.mockRejectedValueOnce(new ApiFailure("Sesión vencida", { kind: "http", status: 401 }));
+    await submit(user);
+    const dialog = await screen.findByRole("alertdialog", { name: "Tu sesión venció" });
+
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(gateway.getAccounts).toHaveBeenCalledTimes(2);
   });
 });

@@ -3,9 +3,14 @@ import { FormEvent, useState } from "react";
 import { Field } from "./Field";
 
 // Inicio de sesión simulado (enunciado 4.1): el token se digita y vive solo en memoria; nunca se persiste.
-export function LoginPanel({ onLogin }: Readonly<{ onLogin: (token: string) => void }>): JSX.Element {
+interface Props {
+  onLogin: (token: string) => void;
+  initialError: string | undefined;
+}
+
+export function LoginPanel({ onLogin, initialError }: Readonly<Props>): JSX.Element {
   const [token, setToken] = useState("");
-  const [error, setError] = useState<string | undefined>(undefined);
+  const [error, setError] = useState<string | undefined>(initialError);
 
   const handleSubmit = (event: FormEvent): void => {
     event.preventDefault();
