@@ -1,0 +1,14 @@
+{
+  "name": "transferencias-v2",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Banco Cordillera - Transferir a cuenta inscrita v2 (prueba técnica DS-FS-20261120-nde8)",
+  "scripts": {
+    "install:all": "npm --prefix backend ci && npm --prefix frontend ci",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "perf": "npm --prefix backend run perf",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev"
+  }
+}
