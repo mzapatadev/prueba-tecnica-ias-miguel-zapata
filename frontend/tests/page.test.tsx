@@ -21,7 +21,7 @@ async function login(gateway: FakeGateway): Promise<ReturnType<typeof userEvent.
 }
 
 async function fillForm(user: ReturnType<typeof userEvent.setup>, amount: string, description = ""): Promise<void> {
-  await user.selectOptions(screen.getByLabelText(/cuenta destino/i), "ci_01");
+  await user.click(screen.getByRole("radio", { name: /Arriendo/ }));
   await user.clear(screen.getByLabelText(/monto/i));
   await user.type(screen.getByLabelText(/monto/i), amount);
   if (description !== "") {
@@ -40,18 +40,26 @@ async function expectNoViolations(container: HTMLElement): Promise<void> {
 describe("Transfer screen - load states", () => {
   it("should show the loading state, then quota, accounting day and masked accounts", async () => {
     const gateway = fakeGateway();
-    let release: (value: typeof OVERVIEW) => void = () => undefined;
-    gateway.getAccounts.mockReturnValue(new Promise<typeof OVERVIEW>(resolve => (release = resolve)));
+    let release: ((value: typeof OVERVIEW) => void) | undefined;
+    gateway.getAccounts.mockReturnValue(
+      new Promise<typeof OVERVIEW>(resolve => {
+        release = resolve;
+      }),
+    );
     const user = userEvent.setup();
     render(<App gateway={gateway} />);
     await user.type(screen.getByLabelText(/token de acceso/i), "tok");
     await user.click(screen.getByRole("button", { name: "Ingresar" }));
 
     expect(screen.getByRole("status")).toHaveTextContent(/cargando/i);
-    await act(async () => release(OVERVIEW));
+    await act(async () => {
+      release?.(OVERVIEW);
+      await Promise.resolve();
+    });
     expect(await screen.findByText(/3\.500\.000/)).toBeInTheDocument();
     expect(screen.getByText(/miércoles, 9 de diciembre de 2026/i)).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: /Arriendo - Banco Andino - XXXXXX4821/ })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Arriendo.*Banco Andino.*XXXXXX4821/ })).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Cupo diario usado" })).toHaveAttribute("aria-valuenow", "65");
     expect(gateway.getAccounts).toHaveBeenCalledWith("tok");
   });
 
@@ -146,7 +154,8 @@ describe("Transfer screen - submit", () => {
       amount: 850_000,
       description: "Arriendo diciembre",
     });
-    expect(screen.getByText(/2\.650\.000/)).toBeInTheDocument();
+    // El cupo actualizado se ve en la tarjeta de cupo y en el recibo.
+    expect(screen.getAllByText(/2\.650\.000/)).toHaveLength(2);
   });
 
   it("should move the focus to the receipt heading so screen readers announce it", async () => {
@@ -198,15 +207,22 @@ describe("Transfer screen - submit", () => {
 
   it("should disable the submit button while sending to avoid double submissions", async () => {
     const gateway = fakeGateway();
-    let release: (value: typeof RECEIPT) => void = () => undefined;
-    gateway.createTransfer.mockReturnValue(new Promise<typeof RECEIPT>(resolve => (release = resolve)));
+    let release: ((value: typeof RECEIPT) => void) | undefined;
+    gateway.createTransfer.mockReturnValue(
+      new Promise<typeof RECEIPT>(resolve => {
+        release = resolve;
+      }),
+    );
     const user = await login(gateway);
     await fillForm(user, "5000");
 
     await submit(user);
 
     expect(await screen.findByRole("button", { name: /enviando/i })).toBeDisabled();
-    await act(async () => release(RECEIPT));
+    await act(async () => {
+      release?.(RECEIPT);
+      await Promise.resolve();
+    });
     expect(gateway.createTransfer).toHaveBeenCalledTimes(1);
   });
 });
@@ -386,6 +402,51 @@ describe("Transfer screen - accessibility (axe, WCAG 2.2 AA rules)", () => {
 
     const amount = await screen.findByLabelText(/monto/i);
     expect(amount.getAttribute("aria-describedby")).toMatch(/amount-hint amount-error/);
-    expect(screen.getByLabelText(/cuenta destino/i)).toBeRequired();
+    expect(screen.getByRole("radio", { name: /Arriendo/ })).toBeRequired();
+    expect(screen.getByRole("group", { name: /cuenta destino/i })).toHaveAttribute("aria-describedby", "account-error");
+  });
+});
+
+describe("Transfer screen - unexpected failures", () => {
+  it("should treat a non-API error as an uncertain outcome that can be retried", async () => {
+    const gateway = fakeGateway();
+    gateway.createTransfer.mockRejectedValueOnce(new Error("boom"));
+    const user = await login(gateway);
+    await fillForm(user, "5000");
+
+    await submit(user);
+
+    expect(await screen.findByText("Ocurrió un error inesperado.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+  });
+
+  it("should show the expired-session notice when the first load answers 401", async () => {
+    const gateway = fakeGateway();
+    gateway.getAccounts.mockRejectedValueOnce(new ApiFailure("Sesión vencida", { kind: "http", status: 401 }));
+    const user = userEvent.setup();
+    render(<App gateway={gateway} />);
+    await user.type(screen.getByLabelText(/token de acceso/i), "tok");
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+
+    expect(await screen.findByText(/tu sesión venció/i)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Tu cupo de hoy" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reiniciar sesión" }));
+    expect(await screen.findByRole("heading", { name: "Tu cupo de hoy" })).toBeInTheDocument();
+  });
+});
+
+describe("Transfer screen - session recovery", () => {
+  it("should hide the expired notice and update the quota when a transfer succeeds after the session expired", async () => {
+    const gateway = fakeGateway();
+    const user = await login(gateway);
+    await fillForm(user, "5000");
+    gateway.createTransfer.mockRejectedValueOnce(new ApiFailure("Sesión vencida", { kind: "http", status: 401 }));
+    await submit(user);
+    await screen.findByText(/tu sesión venció/i);
+
+    await submit(user);
+
+    expect(await screen.findByRole("heading", { name: "Transferencia registrada" })).toBeInTheDocument();
+    expect(screen.queryByText(/tu sesión venció/i)).not.toBeInTheDocument();
   });
 });

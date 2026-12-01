@@ -18,10 +18,11 @@ export function LoginPanel({ onLogin }: Readonly<{ onLogin: (token: string) => v
   };
 
   return (
-    <main className="page">
-      <h1>Banco Cordillera</h1>
-      <form noValidate onSubmit={handleSubmit} aria-label="Ingresar al canal web" className="panel">
-        <Field id="token" label="Token de acceso" error={error} required>
+    <section className="card login-card" aria-labelledby="login-title">
+      <h1 id="login-title">Hola de nuevo</h1>
+      <p className="lead">Ingresa para transferir a tus cuentas inscritas.</p>
+      <form noValidate onSubmit={handleSubmit} aria-label="Ingresar al canal web">
+        <Field id="token" label="Token de acceso" hint="Usa uno de los tokens de prueba." error={error} required>
           {aria => (
             <input
               {...aria}
@@ -29,12 +30,12 @@ export function LoginPanel({ onLogin }: Readonly<{ onLogin: (token: string) => v
               autoComplete="off"
               value={token}
               onChange={event => setToken(event.target.value)}
-              className="p-inputtext p-component w-full"
+              className="input"
             />
           )}
         </Field>
-        <Button type="submit" label="Ingresar" />
+        <Button type="submit" label="Ingresar" className="btn-primary w-full" />
       </form>
-    </main>
+    </section>
   );
 }

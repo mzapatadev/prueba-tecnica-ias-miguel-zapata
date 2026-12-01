@@ -1,16 +1,38 @@
+/* Identidad visual de Banco Cordillera (entidad ficticia). Contrastes verificados para WCAG 2.2 AA:
+   texto principal ≥ 16:1, texto secundario ≥ 7:1, acento sobre blanco 5,4:1, error 6:1,
+   bordes de controles 4,8:1 (mínimo 3:1 para componentes, criterio 1.4.11). */
 :root {
-  --text: #1f2933;
+  --brand-900: #0b1f3a;
+  --brand-700: #1d3f72;
+  --accent: #0f766e;
+  --accent-hover: #0b5f58;
+  --accent-soft: #e6f4f1;
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --text: #101828;
   --muted: #475467;
+  --control-border: #667085;
+  --divider: #e4e7ec;
   --error: #b42318;
-  --warning-bg: #fff4e5;
-  --error-bg: #fdecea;
-  --border: #8a94a6;
+  --error-bg: #fef3f2;
+  --warning: #93370d;
+  --warning-bg: #fffaeb;
+  --success: #067647;
+  --focus: #2563eb;
+  --radius: 16px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 8px 24px rgb(16 24 40 / 8%);
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  background: var(--bg);
   color: var(--text);
   font-family:
+    "Inter",
     system-ui,
     -apple-system,
     "Segoe UI",
@@ -19,59 +41,327 @@ body {
   line-height: 1.5;
 }
 
-.page {
-  max-width: 40rem;
+h1,
+h2 {
+  margin: 0 0 0.5rem;
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+/* Estructura */
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  background: linear-gradient(90deg, var(--brand-900), var(--brand-700));
+  color: #ffffff;
+}
+
+.topbar-inner,
+.page,
+.footer {
+  width: 100%;
+  max-width: 64rem;
   margin: 0 auto;
-  padding: 1rem;
+  padding-inline: 1.25rem;
 }
 
-.panel {
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  padding: 1rem;
-  margin-block: 1rem;
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0.9rem;
 }
 
-.panel-warning {
-  background: var(--warning-bg);
+.brand {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 0.01em;
 }
 
-.panel-error {
-  background: var(--error-bg);
+.brand-logo {
+  width: 2rem;
+  height: 2rem;
+  color: #5eead4;
 }
 
-.summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 0.75rem;
-  margin: 0 0 1rem;
+.secure-badge {
+  white-space: nowrap;
+  font-size: 0.875rem;
+  background: rgb(255 255 255 / 12%);
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
 }
 
-.summary dt {
+.page {
+  flex: 1;
+  padding-block: 2rem;
+}
+
+.page-heading {
+  margin-bottom: 1.5rem;
+}
+
+.lead {
+  color: var(--muted);
+  margin: 0;
+}
+
+.footer {
   color: var(--muted);
   font-size: 0.875rem;
+  padding-block: 1.5rem;
 }
 
-.summary dd {
+.layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.layout-main {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 900px) {
+  .layout-grid {
+    grid-template-columns: 22rem minmax(0, 1fr);
+  }
+
+  .quota-card {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+/* Superficies */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.5rem;
+}
+
+.login-card {
+  max-width: 28rem;
+  margin: 2rem auto;
+}
+
+.loading,
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+/* Tarjeta de cupo */
+.quota-card {
+  background: linear-gradient(135deg, var(--brand-900) 0%, var(--brand-700) 100%);
+  color: #ffffff;
+  border-radius: var(--radius);
+  padding: 1.75rem 1.5rem;
+  box-shadow: var(--shadow);
+}
+
+.quota-label {
+  font-size: 0.95rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.quota-amount {
+  font-size: clamp(2rem, 4vw, 2.5rem);
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.quota-caption {
+  margin: 0 0 1.25rem;
+  opacity: 0.85;
+}
+
+.quota-bar {
+  height: 0.6rem;
+  background: rgb(255 255 255 / 22%);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.quota-bar-fill {
+  display: block;
+  height: 100%;
+  background: #5eead4;
+  border-radius: inherit;
+  transition: width 0.4s ease;
+}
+
+.quota-details {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+}
+
+.quota-details dt {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.quota-details dd {
   margin: 0;
   font-weight: 600;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin-bottom: 1rem;
+/* Intl entrega el día en minúscula ("martes, 1 de diciembre"); solo se capitaliza la primera letra. */
+.quota-details dd::first-letter,
+.receipt-details dd::first-letter {
+  text-transform: uppercase;
 }
 
-.form-fieldset {
+/* Formulario */
+.form-fieldset,
+.account-picker {
   border: 0;
   padding: 0;
   margin: 0;
+  min-width: 0;
 }
 
+.field,
+.account-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1.25rem;
+}
+
+label,
+legend {
+  font-weight: 600;
+}
+
+legend {
+  margin-bottom: 0.5rem;
+}
+
+.input {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1.5px solid var(--control-border);
+  border-radius: 12px;
+  padding: 0.8rem 1rem;
+  min-height: 3rem;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.amount-input {
+  position: relative;
+}
+
+.amount-prefix {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.input-amount {
+  padding-left: 2rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.account-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.account-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  border: 1.5px solid var(--control-border);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  cursor: pointer;
+  font-weight: 400;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.account-card:hover {
+  border-color: var(--accent);
+}
+
+.account-card:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.account-card:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.account-card input {
+  accent-color: var(--accent);
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+}
+
+.account-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--brand-900);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.account-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.account-alias {
+  font-weight: 700;
+}
+
+.account-meta,
+.account-holder,
 .hint {
   color: var(--muted);
+  font-size: 0.9rem;
 }
 
 .error-text {
@@ -79,18 +369,128 @@ body {
   font-weight: 600;
 }
 
+/* Botones (PrimeReact con la identidad del banco) */
+.p-button.btn-primary {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: #ffffff;
+  border-radius: 12px;
+  font-weight: 600;
+  padding: 0.85rem 1.25rem;
+}
+
+.p-button.btn-primary:enabled:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.p-button.btn-secondary {
+  background: transparent;
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  border-radius: 12px;
+  font-weight: 600;
+  padding: 0.8rem 1.25rem;
+}
+
+.p-button.btn-secondary:enabled:hover {
+  background: var(--accent-soft);
+}
+
+.w-full {
+  width: 100%;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.loading {
-  display: flex;
-  align-items: center;
   gap: 0.75rem;
 }
 
+/* Mensajes */
+.banner {
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  margin: 0 0 1rem;
+  border-left: 4px solid currentColor;
+}
+
+.banner-block {
+  margin-bottom: 1.5rem;
+}
+
+.banner-block p {
+  margin: 0 0 0.75rem;
+  color: var(--text);
+}
+
+.banner-error {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+.banner-warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.form-error-region:focus {
+  outline: none;
+}
+
+/* Recibo */
+.receipt {
+  text-align: center;
+}
+
+.receipt-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: #dcfae6;
+  color: var(--success);
+  font-size: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.receipt-amount {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 0 0 1rem;
+}
+
+.receipt-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+  text-align: left;
+  border-top: 1px solid var(--divider);
+  padding-top: 1rem;
+  margin: 0 0 1.5rem;
+}
+
+.receipt-details dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.receipt-details dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.status-chip {
+  display: inline-block;
+  background: var(--warning-bg);
+  color: var(--warning);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+/* Utilidades de accesibilidad */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -102,12 +502,25 @@ body {
 
 /* Foco siempre visible (WCAG 2.4.7 y 2.4.11) */
 :focus-visible {
-  outline: 3px solid #0b5cff;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
 @media (max-width: 480px) {
-  .page {
-    padding: 0.75rem;
+  .card,
+  .quota-card {
+    padding: 1.25rem;
+  }
+
+  .topbar-inner,
+  .page,
+  .footer {
+    padding-inline: 1rem;
   }
 }

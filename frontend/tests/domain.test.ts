@@ -1,5 +1,5 @@
 import { ApiFailure } from "@model/ApiFailure";
-import { parseAmount } from "@use-case/amount";
+import { buildTransferInput, parseAmount } from "@use-case/amount";
 import { IntentKey } from "@use-case/IntentKey";
 
 describe("parseAmount", () => {
@@ -62,5 +62,25 @@ describe("ApiFailure", () => {
 
   it("should flag 401 as expired session", () => {
     expect(new ApiFailure("x", { kind: "http", status: 401 }).isSessionExpired).toBe(true);
+  });
+});
+
+describe("buildTransferInput", () => {
+  it("should build the input with whole pesos", () => {
+    expect(buildTransferInput("ci_01", "1.000", "x")).toEqual({
+      registeredAccountId: "ci_01",
+      amount: 1000,
+      description: "x",
+    });
+  });
+
+  it("should fail loudly when the amount is not a whole number", () => {
+    expect(() => buildTransferInput("ci_01", "1,5", "")).toThrow("Invalid amount");
+  });
+});
+
+describe("ApiFailure without status", () => {
+  it("should not be ambiguous when an HTTP failure has no status", () => {
+    expect(new ApiFailure("x", { kind: "http" }).isAmbiguous).toBe(false);
   });
 });

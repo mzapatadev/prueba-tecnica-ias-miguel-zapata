@@ -3,14 +3,14 @@ import { ReactNode } from "react";
 export interface FieldAria {
   id: string;
   "aria-invalid": boolean;
-  "aria-describedby": string | undefined;
+  "aria-describedby": string;
   "aria-required": boolean;
 }
 
 interface Props {
   id: string;
   label: string;
-  hint?: string;
+  hint: string;
   error?: string;
   required?: boolean;
   children: (aria: FieldAria) => ReactNode;
@@ -20,9 +20,7 @@ interface Props {
 export function Field({ id, label, hint, error, required = false, children }: Readonly<Props>): JSX.Element {
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
-  const describedBy = [hint === undefined ? null : hintId, error === undefined ? null : errorId]
-    .filter(Boolean)
-    .join(" ");
+  const describedBy = error === undefined ? hintId : `${hintId} ${errorId}`;
   return (
     <div className="field">
       <label htmlFor={id}>
@@ -32,14 +30,12 @@ export function Field({ id, label, hint, error, required = false, children }: Re
       {children({
         id,
         "aria-invalid": error !== undefined,
-        "aria-describedby": describedBy === "" ? undefined : describedBy,
+        "aria-describedby": describedBy,
         "aria-required": required,
       })}
-      {hint !== undefined && (
-        <small id={hintId} className="hint">
-          {hint}
-        </small>
-      )}
+      <small id={hintId} className="hint">
+        {hint}
+      </small>
       {error !== undefined && (
         <small id={errorId} role="alert" className="error-text">
           {error}

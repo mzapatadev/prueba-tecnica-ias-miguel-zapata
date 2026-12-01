@@ -1,5 +1,5 @@
-import { ProgressSpinner } from "primereact/progressspinner";
 import { Button } from "primereact/button";
+import { ProgressSpinner } from "primereact/progressspinner";
 import { TransferGateway } from "@gateway/TransferGateway";
 import { useSessionWarning } from "@hooks/useSessionWarning";
 import { overviewData, useTransferScreen } from "@hooks/useTransferScreen";
@@ -20,57 +20,60 @@ export function TransferPage({ gateway, token }: Readonly<Props>): JSX.Element {
   const warn = useSessionWarning(screen.lastActivityAt, overview.status === "ready");
   const data = overviewData(overview);
   const failure = submission.status === "failed" ? submission.failure : null;
-  const ambiguous = failure !== null && failure.isAmbiguous;
+  const hasAccounts = data !== null && data.accounts.length > 0;
 
   return (
-    <main className="page">
-      <h1>Transferir a cuenta inscrita</h1>
+    <>
+      <div className="page-heading">
+        <h1>Transferir a cuenta inscrita</h1>
+        <p className="lead">A cuentas de otros bancos. Se liquidan por ACH en el día contable indicado.</p>
+      </div>
       {overview.status === "expired" && <SessionNotice kind="expired" onAction={() => void screen.refresh()} />}
       {warn && overview.status === "ready" && <SessionNotice kind="warning" onAction={() => void screen.refresh()} />}
       {overview.status === "loading" && (
-        <div role="status" className="loading">
+        <div role="status" className="card loading">
           <ProgressSpinner aria-label="Cargando tus cuentas" style={{ width: "2rem", height: "2rem" }} />
           <span>Cargando tus cuentas...</span>
         </div>
       )}
       {overview.status === "error" && (
-        <section role="alert" className="panel panel-error">
+        <section role="alert" className="banner banner-error banner-block">
           <p>{overview.message}</p>
-          <Button type="button" label="Reintentar" onClick={() => void screen.refresh()} />
+          <Button type="button" label="Reintentar" className="btn-primary" onClick={() => void screen.refresh()} />
         </section>
       )}
       {data !== null && (
-        <>
+        <div className="layout-grid">
           <OverviewPanel overview={data} />
-          {data.accounts.length === 0 ? (
-            <p role="status" className="panel">
-              No tienes cuentas inscritas activas. Inscribe una cuenta para poder transferir.
-            </p>
-          ) : (
-            <>
-              {submission.status === "success" ? (
-                <ReceiptPanel receipt={submission.receipt} onNewTransfer={screen.startOver} />
-              ) : (
-                <TransferForm
-                  overview={data}
-                  locked={ambiguous}
-                  submitting={submission.status === "submitting"}
-                  failure={failure}
-                  onSubmit={screen.submit}
-                />
-              )}
-              {failure?.isAmbiguous === true && (
-                <RetryPanel
-                  message={failure.message}
-                  busy={submission.status === "submitting"}
-                  onRetry={() => void screen.retry()}
-                  onDiscard={screen.discardFailure}
-                />
-              )}
-            </>
-          )}
-        </>
+          <div className="layout-main">
+            {!hasAccounts && (
+              <p role="status" className="card empty">
+                <i className="pi pi-inbox" aria-hidden="true" /> No tienes cuentas inscritas activas. Inscribe una
+                cuenta para poder transferir.
+              </p>
+            )}
+            {hasAccounts && submission.status === "success" && (
+              <ReceiptPanel receipt={submission.receipt} onNewTransfer={screen.startOver} />
+            )}
+            {hasAccounts && submission.status !== "success" && (
+              <TransferForm
+                overview={data}
+                locked={failure?.isAmbiguous === true}
+                submitting={submission.status === "submitting"}
+                failure={failure}
+                onSubmit={screen.submit}
+              />
+            )}
+            {failure?.isAmbiguous === true && (
+              <RetryPanel
+                message={failure.message}
+                onRetry={() => void screen.retry()}
+                onDiscard={screen.discardFailure}
+              />
+            )}
+          </div>
+        </div>
       )}
-    </main>
+    </>
   );
 }

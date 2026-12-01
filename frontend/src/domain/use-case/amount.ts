@@ -1,3 +1,5 @@
+import { TransferInput } from "@model/transfers";
+
 const THOUSANDS_SEPARATORS = /[.\s]/g;
 const ONLY_DIGITS = /^\d+$/;
 
@@ -10,4 +12,13 @@ export function parseAmount(text: string): number | null {
   }
   const value = Number(compact);
   return Number.isSafeInteger(value) ? value : null;
+}
+
+// Formik solo llama al envío con valores válidos; si aun así el monto no es entero, se falla en voz alta.
+export function buildTransferInput(account: string, amountText: string, description: string): TransferInput {
+  const amount = parseAmount(amountText);
+  if (amount === null) {
+    throw new Error("Invalid amount");
+  }
+  return { registeredAccountId: account, amount, description };
 }

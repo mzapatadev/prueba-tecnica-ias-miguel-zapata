@@ -70,9 +70,12 @@ export function useTransferScreen(gateway: TransferGateway, token: string): Tran
   }, [refresh]);
 
   const updateQuota = useCallback((availableQuota: number): void => {
-    setOverview(current =>
-      current.status === "ready" ? { status: "ready", data: { ...current.data, availableQuota } } : current,
-    );
+    // Solo se llama tras enviar el formulario, que únicamente existe cuando ya hay datos cargados; un éxito
+    // también confirma que la sesión volvió a estar activa, por eso el estado pasa a "ready".
+    setOverview(current => ({
+      status: "ready",
+      data: { ...(overviewData(current) as AccountsOverview), availableQuota },
+    }));
   }, []);
 
   const send = useCallback(
