@@ -1,5 +1,5 @@
 # Registro de decisiones — DS-FS-20261120-nde8
-Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:12 · Fin: 21:45
+Inicio: 19:58 (30/11/2026, hora del correo de inicio) · Fin de la Parte 1: 20:12 · Fin: 21:50
 
 > Plazo: 120 minutos (enunciado, sección 1), es decir, hasta las 21:58.
 
