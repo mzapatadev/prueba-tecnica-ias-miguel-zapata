@@ -15,7 +15,7 @@ export function tracing(req: Request, res: Response, next: NextFunction): void {
     logger.info("request", {
       requestId,
       method: req.method,
-      path: req.path,
+      path: req.originalUrl.split("?")[0],
       status: res.statusCode,
       durationMs: Number(process.hrtime.bigint() - start) / NS_PER_MS,
       customerId: res.locals.customer?.id,
